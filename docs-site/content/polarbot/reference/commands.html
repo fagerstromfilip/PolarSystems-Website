@@ -1,0 +1,2592 @@
+<!--
+title: PolarBot slash commands reference
+description: Every slash and message command PolarBot registers, with subcommands, options, the permission level each needs and whether it works in DMs.
+-->
+<h1 id="commands">Commands</h1>
+<p>Every slash command and message command PolarBot registers, with its subcommands, options, the permission level it needs and whether it works in a DM with the bot. Levels come from <code>/perms</code> (see <a href="../how-it-works.html#permission-levels">Permission levels</a>); the bot checks the level itself on every use, whatever Discord shows.</p>
+<p>Before a server runs <code>/perms authorize</code>, Discord shows every command except <code>/about</code>, <code>/help</code>, <code>/privacy</code> and the open commands (<code>/gif</code>, <code>/steal</code>, Make GIF, <code>/check</code>, Check with PolarBot and the Fun commands) to Administrators only.</p>
+<p>The open commands except <code>/steal</code> also work outside servers PolarBot is in: add PolarBot to your Discord account (its profile → Add App → Add to My Apps) and use them in any server or DM.</p>
+<h2 id="overview">Overview</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Required level</th>
+<th>In DMs</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#8ball"><code>/8ball</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Ask the magic 8-ball a yes/no question</td>
+</tr>
+<tr>
+<td><a href="#about"><code>/about</code></a></td>
+<td>User</td>
+<td>yes</td>
+<td>Show the bot's version, license and source code</td>
+</tr>
+<tr>
+<td><a href="#advice"><code>/advice</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Get terrible life advice</td>
+</tr>
+<tr>
+<td><a href="#ban"><code>/ban</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Ban a user from the server</td>
+</tr>
+<tr>
+<td><a href="#bonk"><code>/bonk</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Bonk someone (go to horny jail)</td>
+</tr>
+<tr>
+<td><a href="#check"><code>/check</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Is this a scam? Check a text or a screenshot (only you see the answer)</td>
+</tr>
+<tr>
+<td><a href="#choose"><code>/choose</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Let PolarBot decide for you</td>
+</tr>
+<tr>
+<td><a href="#clap"><code>/clap</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Add 👏 claps 👏 between 👏 words</td>
+</tr>
+<tr>
+<td><a href="#coinflip"><code>/coinflip</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Flip a coin</td>
+</tr>
+<tr>
+<td><a href="#config"><code>/config</code></a></td>
+<td>Admin</td>
+<td>no (servers only)</td>
+<td>View or change PolarBot's settings</td>
+</tr>
+<tr>
+<td><a href="#explode"><code>/explode</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Do not press this</td>
+</tr>
+<tr>
+<td><a href="#fight"><code>/fight</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Challenge someone to a fight</td>
+</tr>
+<tr>
+<td><a href="#gif"><code>/gif</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Turn an image into a GIF, optionally with a caption on top</td>
+</tr>
+<tr>
+<td><a href="#help"><code>/help</code></a></td>
+<td>User</td>
+<td>yes</td>
+<td>Show the commands you can use, or explain one command or topic</td>
+</tr>
+<tr>
+<td><a href="#hug"><code>/hug</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Hug someone</td>
+</tr>
+<tr>
+<td><a href="#iq"><code>/iq</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Measure someone's IQ (very accurate)</td>
+</tr>
+<tr>
+<td><a href="#kick"><code>/kick</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Kick a member from the server</td>
+</tr>
+<tr>
+<td><a href="#lock"><code>/lock</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Stop members from sending messages in a channel or in the whole server</td>
+</tr>
+<tr>
+<td><a href="#lookup"><code>/lookup</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Show a user's punishment history, account age and current scanner activity</td>
+</tr>
+<tr>
+<td><a href="#mock"><code>/mock</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>mAkE tExT lOoK lIkE tHiS</td>
+</tr>
+<tr>
+<td><a href="#modlog"><code>/modlog</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Show the latest moderation actions</td>
+</tr>
+<tr>
+<td><a href="#note"><code>/note</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Moderator notes about a member</td>
+</tr>
+<tr>
+<td><a href="#nothing"><code>/nothing</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Does nothing. Absolutely nothing.</td>
+</tr>
+<tr>
+<td><a href="#perms"><code>/perms</code></a></td>
+<td>Admin to Owner</td>
+<td>no (servers only)</td>
+<td>Manage which roles have which permission level</td>
+</tr>
+<tr>
+<td><a href="#ping"><code>/ping</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Pong. Don't overdo it.</td>
+</tr>
+<tr>
+<td><a href="#privacy"><code>/privacy</code></a></td>
+<td>User</td>
+<td>yes</td>
+<td>What PolarBot processes and stores about you</td>
+</tr>
+<tr>
+<td><a href="#purge"><code>/purge</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Delete recent messages in this channel</td>
+</tr>
+<tr>
+<td><a href="#raid"><code>/raid</code></a></td>
+<td>Moderator to Admin</td>
+<td>no (servers only)</td>
+<td>Raid mode: lock the server when many members join at once</td>
+</tr>
+<tr>
+<td><a href="#rate"><code>/rate</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Rate anything out of 10, scientifically</td>
+</tr>
+<tr>
+<td><a href="#reverse"><code>/reverse</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Write text backwards</td>
+</tr>
+<tr>
+<td><a href="#rolemenu"><code>/rolemenu</code></a></td>
+<td>Admin</td>
+<td>no (servers only)</td>
+<td>Let members pick their own roles from a menu</td>
+</tr>
+<tr>
+<td><a href="#roll"><code>/roll</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Roll dice</td>
+</tr>
+<tr>
+<td><a href="#scanner"><code>/scanner</code></a></td>
+<td>Moderator to Admin</td>
+<td>no (servers only)</td>
+<td>Configure the scam and spam scanner</td>
+</tr>
+<tr>
+<td><a href="#setup"><code>/setup</code></a></td>
+<td>Admin</td>
+<td>no (servers only)</td>
+<td>Set up PolarBot: choose the modlog channel</td>
+</tr>
+<tr>
+<td><a href="#ship"><code>/ship</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>How compatible are two people?</td>
+</tr>
+<tr>
+<td><a href="#slap"><code>/slap</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Slap someone</td>
+</tr>
+<tr>
+<td><a href="#slowmode"><code>/slowmode</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Set how often members can send messages in a channel</td>
+</tr>
+<tr>
+<td><a href="#steal"><code>/steal</code></a></td>
+<td>User</td>
+<td>no (servers PolarBot is in)</td>
+<td>Make a GIF of the newest image someone else posted here</td>
+</tr>
+<tr>
+<td><a href="#sus"><code>/sus</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>How sus is someone?</td>
+</tr>
+<tr>
+<td><a href="#ticket"><code>/ticket</code></a></td>
+<td>User to Admin</td>
+<td>no (servers only)</td>
+<td>Private tickets with the moderators</td>
+</tr>
+<tr>
+<td><a href="#timeout"><code>/timeout</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Time out a member so they cannot chat or talk</td>
+</tr>
+<tr>
+<td><a href="#unban"><code>/unban</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Lift a user's ban</td>
+</tr>
+<tr>
+<td><a href="#unlock"><code>/unlock</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Let members send messages again in a locked channel or server</td>
+</tr>
+<tr>
+<td><a href="#untimeout"><code>/untimeout</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Remove a member's timeout</td>
+</tr>
+<tr>
+<td><a href="#uwu"><code>/uwu</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Uwuify text (you were warned)</td>
+</tr>
+<tr>
+<td><a href="#warn"><code>/warn</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Warn a member</td>
+</tr>
+<tr>
+<td><a href="#warnings"><code>/warnings</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>List a user's warnings</td>
+</tr>
+<tr>
+<td><a href="#welcome"><code>/welcome</code></a></td>
+<td>Admin</td>
+<td>no (servers only)</td>
+<td>Welcome new members and give them a role</td>
+</tr>
+<tr>
+<td><a href="#yell"><code>/yell</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>SAY IT LOUDER</td>
+</tr>
+<tr>
+<td><a href="#message-command-make-gif"><code>Make GIF</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Message command: right-click a message → Apps.</td>
+</tr>
+<tr>
+<td><a href="#message-command-check-with-polarbot"><code>Check with PolarBot</code></a></td>
+<td>User</td>
+<td>yes, and anywhere once added to your account</td>
+<td>Message command: right-click a message → Apps.</td>
+</tr>
+<tr>
+<td><a href="#message-command-analyze-with-polarbot"><code>Analyze with PolarBot</code></a></td>
+<td>Moderator</td>
+<td>no (servers only)</td>
+<td>Message command: right-click a message → Apps.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8ball">/8ball</h2>
+<p>Shakes the magic 8-ball and gives one of its very reliable answers.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/8ball question: will it rain tomorrow</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>question</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 400 characters</td>
+<td>Your yes/no question.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="about">/about</h2>
+<p>Shows the running version of PolarBot, the commit and date it was built from, its release channel, its license (AGPL-3.0-or-later) and a link to its source code. Anyone can use it, also in a DM with PolarBot.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/about</code></li>
+</ul>
+<p>No options.</p>
+<h2 id="advice">/advice</h2>
+<p>Gives one piece of life advice. Do not follow it.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/advice</code></li>
+</ul>
+<p>No options.</p>
+<h2 id="ban">/ban</h2>
+<p>Bans the user from the server. Works for users who are not members too (paste their user ID). You can't ban yourself, the server owner, PolarBot, or a member whose highest role or PolarBot level is equal to or above yours, and PolarBot's role must be above theirs. The ban is posted in the log channel and kept in the punishment history for 180 days.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/ban user:@Spammer reason:Phishing links delete_messages:Previous 24 hours</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The user: pick a member or paste a user ID.</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 500 characters</td>
+<td>Why, at most 500 characters. Shown in the audit log and the log channel.</td>
+</tr>
+<tr>
+<td><code>delete_messages</code></td>
+<td>text</td>
+<td>no</td>
+<td>one of: Don't delete any (<code>none</code>), Previous hour (<code>1h</code>), Previous 24 hours (<code>1d</code>), Previous 7 days (<code>7d</code>)</td>
+<td>How much of their message history to delete: none (the default), the previous hour, 24 hours or 7 days.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="bonk">/bonk</h2>
+<p>Bonks someone. Go to horny jail. Nobody is pinged.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/bonk user: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>Who to bonk.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="check">/check</h2>
+<p>Rates a text or a screenshot with PolarBot's scam scanner and tells you, only you, how likely it is a scam, why, and what to do. For a screenshot PolarBot reads the text in the picture (when image reading is available) and checks that text too. It uses no server's settings or lists. Nothing you send is stored, and you can use it five times a minute. Anyone can use it: in a server, in a DM with PolarBot, and, after adding PolarBot to your account, in any server or DM. Right-click a message → Apps → <strong>Check with PolarBot</strong> checks that message, and the images attached to it.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/check text:free nitro</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 2000 characters</td>
+<td>The text to check, up to 2000 characters.</td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>attachment</td>
+<td>no</td>
+<td>–</td>
+<td>A screenshot or image (PNG, JPEG, WebP or GIF, at most 8 MiB and 3000 × 3000 pixels); PolarBot reads the text in it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="choose">/choose</h2>
+<p>Picks one of the options you give, separated by commas (or <code>|</code>).</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/choose options: pizza, tacos, sushi</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>options</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 400 characters</td>
+<td>The options, separated by commas.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="clap">/clap</h2>
+<p>Puts a clap emoji between every word.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/clap text: read the rules</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 400 characters</td>
+<td>The text.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="coinflip">/coinflip</h2>
+<p>Heads or tails. Very rarely, neither.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/coinflip</code></li>
+</ul>
+<p>No options.</p>
+<h2 id="config">/config</h2>
+<p>Shows and changes the settings from <code>/setup</code>. The log level decides how much PolarBot posts in the log channel, from 0 (nothing) to 10 (every event); each level adds to the ones below it. New servers start at level 2.</p>
+<ul>
+<li><strong>Required level:</strong> Admin</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/config log-level level:4</code></li>
+</ul>
+<h3 id="config-log-channel">/config log-channel</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Changes the log channel, or turns logging off when you leave <code>channel</code> empty. PolarBot checks its permissions in the channel like <code>/setup</code> does.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>no</td>
+<td>channel types: GuildText, GuildAnnouncement</td>
+<td>The new log channel. Leave it empty to turn logging off.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="config-log-level">/config log-level</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Sets how much is posted. 0: nothing. 1: scanner punishments. 2 (default): + moderation through PolarBot. 3: + every flagged message. 4: + Discord's own bans, kicks, timeouts and AutoMod. 5: + joins, leaves and invites. 6: + deleted and edited messages. 7: + role, channel, server, emoji, sticker and webhook changes. 8: + nickname, avatar, username, member role and voice changes. 9: + reactions, threads, pins and every scan score. 10: + every message, presence, typing and other event.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>level</code></td>
+<td>integer</td>
+<td>yes</td>
+<td>0 to 10</td>
+<td>A number from 0 to 10; each level includes everything below it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="config-announcements-channel">/config announcements-channel</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Sets the staff channel where PolarBot posts its &quot;updated to vX.Y.Z&quot; notices. Leave <code>channel</code> empty to clear it: PolarBot then uses a channel named like &quot;staff-announcements&quot;, &quot;staff-news&quot;, &quot;mod-announcements&quot;, &quot;staff-updates&quot; or &quot;bot-updates&quot; (emoji and separators don't matter) where it can post, otherwise the log channel.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>no</td>
+<td>channel types: GuildText, GuildAnnouncement</td>
+<td>The staff announcements channel. Leave it empty to let PolarBot find one by name.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="config-weekly-report">/config weekly-report</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Turns the weekly report on or off (default on). On Mondays at 09:00 UTC PolarBot posts one embed in the log channel about the week before (Monday to Sunday, UTC): flagged and acted-on scanner messages, moderation actions by kind and by moderator, notes added and raids detected, each compared with the week before. It contains counts only, never message text. A quiet week gets a short &quot;quiet week&quot; post. It needs a log channel and a log level of 1 or higher; a server that was missed at 09:00 gets it later that week, never twice.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>true/false</td>
+<td>yes</td>
+<td>–</td>
+<td>True to post the report, False to stop.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="config-log-everything">/config log-everything</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Turns log everything on or off (default off). On: PolarBot logs at level 10 whatever the log level is, and adds the full text of every message and edit (split over several embeds, at most four per message), attachment names, sizes and links, embeds, stickers and polls, PolarBot's own messages and actions, and the name, channel and ids of every other Discord event (never the contents). Nothing in the log channel itself is logged. This is a lot of data and copies members' messages into the log channel, so tell your members in your privacy notice and keep the channel staff-only. Mentions never ping anyone.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>true/false</td>
+<td>yes</td>
+<td>–</td>
+<td>True to log everything, False to go back to the log level.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="config-view">/config view</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Shows the log channel, the log level, where update notices go, the weekly report and which roles have which level.</p>
+<p>No options.</p>
+<h2 id="explode">/explode</h2>
+<p>You were told not to.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/explode</code></li>
+</ul>
+<p>No options.</p>
+<h2 id="fight">/fight</h2>
+<p>Three rounds of completely fair combat between you and someone else, with a random winner. Nobody is pinged.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/fight user: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>Who to fight.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gif">/gif</h2>
+<p>Makes a looping GIF of the image you attach (PNG, JPEG, WebP or GIF; animations keep their frames, up to 150). With a caption, the text is drawn in a white bar above the picture. The GIF is at most 512 pixels on its longest side. Anyone can use it: in a server, in a DM with PolarBot, and, after adding PolarBot to your account, in any server or DM. Right-click a message → Apps → <strong>Make GIF</strong> does the same for an image in that message.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/gif image: caption: when the code compiles first try</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image</code></td>
+<td>attachment</td>
+<td>yes</td>
+<td>–</td>
+<td>The image to turn into a GIF, at most 8 MiB and 4096 × 4096 pixels.</td>
+</tr>
+<tr>
+<td><code>caption</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 200 characters</td>
+<td>Optional text (up to 200 characters) shown in a white bar above the image.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="help">/help</h2>
+<p>Without options, lists the commands your permission level allows in this server (in a DM: the commands that work in DMs), each with a short description and an example. With <code>command</code>, explains one command: what it does, the level it needs, every subcommand and option, and examples. With <code>topic</code>, explains how the scanner works, the permission levels or privacy. Only you see the answer.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/help command:scanner</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 32 characters; autocompletes</td>
+<td>The command to explain. Start typing and pick it from the list.</td>
+</tr>
+<tr>
+<td><code>topic</code></td>
+<td>text</td>
+<td>no</td>
+<td>one of: How the scanner works (<code>scanner</code>), Permission levels (<code>levels</code>), Privacy (<code>privacy</code>)</td>
+<td>A topic: how the scanner works, permission levels or privacy. Ignored when you also give a command.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="hug">/hug</h2>
+<p>Gives someone a hug. Nobody is pinged.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/hug user: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>Who to hug.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="iq">/iq</h2>
+<p>A very accurate IQ test that takes no time at all. The same person always gets the same result.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/iq user: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>no</td>
+<td>–</td>
+<td>Whose IQ; yours if left out.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="kick">/kick</h2>
+<p>Removes the member from the server; they can come back with a new invite. The same rank rules as <code>/ban</code> apply. The kick is posted in the log channel and kept in the punishment history for 180 days.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/kick user:@Troll reason:Ignored two warnings</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The member to kick.</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 500 characters</td>
+<td>Why, at most 500 characters. Shown in the audit log and the log channel.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lock">/lock</h2>
+<p>Denies Send Messages, Send Messages in Threads, Create Public Threads and Add Reactions for @everyone in the channel. Roles you gave the Moderator level or higher and PolarBot itself get an explicit allow, so the team can keep talking. What the channel's permissions were is stored, and <code>/unlock</code> puts exactly that back (an overwrite that didn't exist is removed again), even after a restart. Locking an already locked channel changes nothing. With <code>server:True</code> every text, announcement, forum and media channel PolarBot can manage is locked; channels it can't manage are skipped and counted. If Discord refuses the exception for a moderator role (usually because it is above PolarBot's highest role), you are told which. PolarBot needs View Channel, Manage Channels and Manage Roles in the channel. The change shows in the audit log and is posted in the log channel (log level 2 or higher).</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/lock reason:Raid</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>no</td>
+<td>channel types: GuildText, GuildAnnouncement, GuildForum, GuildMedia</td>
+<td>The channel to lock. Default: the one you are in.</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 500 characters</td>
+<td>Why. Shown in the audit log and the log channel.</td>
+</tr>
+<tr>
+<td><code>server</code></td>
+<td>true/false</td>
+<td>no</td>
+<td>–</td>
+<td>Lock every text channel PolarBot can manage instead of one channel.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lookup">/lookup</h2>
+<p>Shows the member's bans, kicks, timeouts and warnings in this server from the last 180 days (counts and the 5 latest), the moderator notes about them (count and the 3 latest), account age, join date, roles, the scanner's live view of their recent activity, and a risk band (Low, Elevated or High) with the reasons behind it. It is computed on the spot from data PolarBot already keeps; nothing new is stored. Only you see the answer.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/lookup user:@Member</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The member (or a user who left; then only the history is shown).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mock">/mock</h2>
+<p>Repeats the text in alternating case.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/mock text: I know what I'm doing</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 400 characters</td>
+<td>The text.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="modlog">/modlog</h2>
+<p>Shows the 10 latest bans, unbans, kicks, timeouts and warnings in this server, made with PolarBot's commands or by the scanner, with moderator, reason and duration. Entries are deleted after 180 days.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/modlog user:@Member</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>no</td>
+<td>–</td>
+<td>Only show actions against this user.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="note">/note</h2>
+<p>Notes are written by moderators about a user and stay in this server: only moderators see them (<code>/note list</code> and <code>/lookup</code>). Each note has an id, its author and a date. Notes are deleted automatically after 180 days; the user can see the notes about them with <code>/privacy my-data</code>, and they are not deleted on request before then, because they are moderator records like warnings. Any moderator of this server can remove any note of this server, and every add and remove is logged in the log channel (log level 2 or higher) with the note's id but not its text.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/note add user:@Member text:Asked about the rules twice</code></li>
+</ul>
+<h3 id="note-add">/note add</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>Adds a note (1 to 1000 characters) about a user.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The user the note is about (also a user who left).</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>yes</td>
+<td>1 to 1000 characters</td>
+<td>The note.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="note-list">/note list</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>Shows the newest notes about a user (up to 25, long notes shortened), only to you.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The user whose notes to show.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="note-remove">/note remove</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>Removes a note of this server by its id.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>integer</td>
+<td>yes</td>
+<td>at least 1</td>
+<td>The note's id, shown by <code>/note list</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="nothing">/nothing</h2>
+<p>Does absolutely nothing, very reliably.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/nothing</code></li>
+</ul>
+<p>No options.</p>
+<h2 id="perms">/perms</h2>
+<p>PolarBot has its own permission levels: User, Moderator, Admin and Owner. A member gets the highest level of their roles; members with the Administrator permission and the server owner are always Owner; everyone else is User. See <code>/help topic:</code> Permission levels for what each level can do.</p>
+<ul>
+<li><strong>Required level:</strong> Admin to Owner</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/perms set role:@Moderators level:Moderator</code></li>
+</ul>
+<h3 id="perms-set">/perms set</h3>
+<p><strong>Required level:</strong> Owner</p>
+<p>Gives a role a level, replacing the one it had. @everyone can't get a level.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>role</code></td>
+<td>role</td>
+<td>yes</td>
+<td>–</td>
+<td>The role.</td>
+</tr>
+<tr>
+<td><code>level</code></td>
+<td>text</td>
+<td>yes</td>
+<td>one of: User (<code>user</code>), Moderator (<code>mod</code>), Admin (<code>admin</code>), Owner (<code>owner</code>)</td>
+<td>User, Moderator, Admin or Owner.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="perms-remove">/perms remove</h3>
+<p><strong>Required level:</strong> Owner</p>
+<p>Removes a role's level; its members keep the levels of their other roles.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>role</code></td>
+<td>role</td>
+<td>yes</td>
+<td>–</td>
+<td>The role.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="perms-list">/perms list</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Lists the roles that have a level.</p>
+<p>No options.</p>
+<h3 id="perms-authorize">/perms authorize</h3>
+<p><strong>Required level:</strong> Owner</p>
+<p>Gives you a private link, valid for 10 minutes, to let PolarBot manage command permissions. After you approve it, each role sees only the commands its level allows, and PolarBot keeps that up to date when levels change. Until then the staff commands are hidden from everyone but administrators.</p>
+<p>No options.</p>
+<h2 id="ping">/ping</h2>
+<p>Answers &quot;Pong!&quot;. PolarBot keeps count of your pings over the last 10 minutes and its mood gets worse the more you ping: annoyed, angry, sad, and finally it gives up. Some say something happens if you keep going.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/ping</code></li>
+</ul>
+<p>No options.</p>
+<h2 id="privacy">/privacy</h2>
+<p>Explains what PolarBot processes and stores, and shows the punishment history, the moderator notes and the tickets it has about you in every server. Anyone can use it, also in a DM with PolarBot. See also <code>/help topic:</code> Privacy.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/privacy my-data</code></li>
+</ul>
+<h3 id="privacy-info">/privacy info</h3>
+<p><strong>Required level:</strong> User</p>
+<p>Shows what PolarBot processes and stores, how long it keeps it, the privacy policy and the source code.</p>
+<p>No options.</p>
+<h3 id="privacy-my-data">/privacy my-data</h3>
+<p><strong>Required level:</strong> User</p>
+<p>Shows the punishment history (bans, kicks, timeouts and warnings), the moderator notes and the tickets stored about you, with the server, only to you.</p>
+<p>No options.</p>
+<h2 id="purge">/purge</h2>
+<p>Deletes up to the number of messages you ask for from the newest ones in this channel (it looks through the latest 500). With <code>user</code>, <code>contains</code> or <code>bots</code> only matching messages are deleted. Pinned messages are never deleted, and messages older than 14 days are skipped because Discord can't bulk delete them; you are told how many were skipped. PolarBot needs the Manage Messages and Read Message History permissions in the channel. The deletion shows in the audit log and is posted in the log channel (log level 2 or higher) without the deleted text. Nothing is stored.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/purge amount:20 user:@Spammer</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>amount</code></td>
+<td>integer</td>
+<td>yes</td>
+<td>1 to 100</td>
+<td>How many messages to delete, 1 to 100.</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>no</td>
+<td>–</td>
+<td>Only delete messages from this user.</td>
+</tr>
+<tr>
+<td><code>contains</code></td>
+<td>text</td>
+<td>no</td>
+<td>1 to 100 characters</td>
+<td>Only delete messages that contain this text (case doesn't matter).</td>
+</tr>
+<tr>
+<td><code>bots</code></td>
+<td>true/false</td>
+<td>no</td>
+<td>–</td>
+<td>Only delete messages sent by bots.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="raid">/raid</h2>
+<p>PolarBot watches member joins. When at least the configured number of members join within the configured time (default 10 within 60 seconds; accounts younger than 7 days count double), it posts an alert in the log channel (even at log level 0) that pings your moderator role (<code>/scanner mod-role</code>, else the roles given Mod or Admin with <code>/perms</code>). The alert has an End raid mode button, or, if the server was not locked, Lock server and Dismiss buttons. It alerts once per wave, not once per join. Without auto-lock the alert only offers Lock server (which starts raid mode and locks) and Dismiss (which closes the alert; a later wave alerts again, at most once every 10 minutes). Automatic locking is off by default (<code>/raid settings auto-lock:True</code> turns it on). On a large or busy server raise <code>joins</code> (and think about the window) so normal busy hours do not alert. Raid mode stays on until you end it with <code>/raid off</code> or the button; ending it posts a moderation log entry and restores every channel a server lock changed (channels you locked one by one stay locked) and survives a restart. <code>/raid on</code> turns raid mode on by hand and always locks the server. Without a log channel there is no alert, but the wave is still counted and the server locked as configured.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator to Admin</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/raid status</code></li>
+</ul>
+<h3 id="raid-on">/raid on</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>Turns raid mode on and locks every channel PolarBot can manage (like <code>/lock server:True</code>).</p>
+<p>No options.</p>
+<h3 id="raid-off">/raid off</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>Turns raid mode off and unlocks the channels the server lock changed.</p>
+<p>No options.</p>
+<h3 id="raid-status">/raid status</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>Shows whether raid mode is on, whether the server is locked, the alert settings and how many raids were detected recently.</p>
+<p>No options.</p>
+<h3 id="raid-settings">/raid settings</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Changes when PolarBot raises a raid alert. Run without options to see the current values.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>joins</code></td>
+<td>integer</td>
+<td>no</td>
+<td>3 to 100</td>
+<td>Members joining within the window that raise an alert, 3 to 100. Default 10.</td>
+</tr>
+<tr>
+<td><code>window</code></td>
+<td>integer</td>
+<td>no</td>
+<td>10 to 600</td>
+<td>The window in seconds, 10 to 600. Default 60.</td>
+</tr>
+<tr>
+<td><code>auto-lock</code></td>
+<td>true/false</td>
+<td>no</td>
+<td>–</td>
+<td>Lock the server automatically when a raid is detected. Default off.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rate">/rate</h2>
+<p>Gives a score out of 10, scientifically. The same thing always gets the same score.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/rate thing: pineapple on pizza</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>thing</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 200 characters</td>
+<td>What to rate.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reverse">/reverse</h2>
+<p>Repeats the text backwards.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/reverse text: hello world</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 400 characters</td>
+<td>The text.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rolemenu">/rolemenu</h2>
+<p>Makes a message with one button per role, from which members pick roles for themselves. <code>create</code> posts the menu, <code>add</code> and <code>remove</code> change its roles (up to 25 buttons). A member presses a button to get that role and presses it again to give it up; only that role changes, and no other role is ever touched. Only the member sees the answer. PolarBot refuses roles that are at or above its own highest role, that belong to a bot or integration, or that have a powerful permission (Administrator, Manage Server, Manage Roles, Manage Channels, Ban, Kick, Timeout, Manage Messages or Mention Everyone), and checks again when a member chooses. Role changes carry an audit log reason. PolarBot needs Manage Roles. Admin only.</p>
+<ul>
+<li><strong>Required level:</strong> Admin</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/rolemenu create channel:#roles title:Pick your roles</code></li>
+</ul>
+<h3 id="rolemenu-create">/rolemenu create</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Posts a new, empty menu in a channel. Its reply tells you the message id to use with <code>add</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>yes</td>
+<td>channel types: GuildText, GuildAnnouncement</td>
+<td>The channel to post the menu in.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>text</td>
+<td>yes</td>
+<td>1 to 256 characters</td>
+<td>The title of the menu.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>text</td>
+<td>no</td>
+<td>1 to 2000 characters</td>
+<td>Optional text under the title.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rolemenu-add">/rolemenu add</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Adds a role button to a menu (or changes its label and emoji if it is already there).</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>text</td>
+<td>yes</td>
+<td>1 to 120 characters</td>
+<td>The menu's message, by its id or its link.</td>
+</tr>
+<tr>
+<td><code>role</code></td>
+<td>role</td>
+<td>yes</td>
+<td>–</td>
+<td>The role members can pick.</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>text</td>
+<td>no</td>
+<td>1 to 100 characters</td>
+<td>What the button says. Default: the role's name.</td>
+</tr>
+<tr>
+<td><code>emoji</code></td>
+<td>text</td>
+<td>no</td>
+<td>1 to 64 characters</td>
+<td>An emoji shown on the button.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rolemenu-remove">/rolemenu remove</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Takes a role out of a menu. Members keep the role they already have.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>text</td>
+<td>yes</td>
+<td>1 to 120 characters</td>
+<td>The menu's message, by its id or its link.</td>
+</tr>
+<tr>
+<td><code>role</code></td>
+<td>role</td>
+<td>yes</td>
+<td>–</td>
+<td>The role to take out.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="roll">/roll</h2>
+<p>Rolls dice written like <code>2d20</code> (two 20-sided dice), <code>d6</code> or <code>100</code>: 1 to 100 dice with 2 to 1000 sides. Without <code>dice:</code> it rolls one six-sided die.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/roll dice: 2d20</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dice</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 20 characters</td>
+<td>The dice, like <code>2d20</code>, <code>d6</code> or <code>100</code> (default 1d6).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scanner">/scanner</h2>
+<p>The scanner scores every message from 0 to 100 and logs, deletes or punishes from the thresholds you set. Changes apply at once. See <code>/help topic:</code> How the scanner works for what it looks at.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator to Admin</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/scanner status</code></li>
+</ul>
+<h3 id="scanner-status">/scanner status</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Shows every scanner setting: on or off, actions or log-only mode, thresholds, punishment, channels, exempt roles, domain lists and the size of the threat lists.</p>
+<p>No options.</p>
+<h3 id="scanner-enable">/scanner enable</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Turns the scanner on (the default).</p>
+<p>No options.</p>
+<h3 id="scanner-disable">/scanner disable</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Turns the scanner off; no message is scanned.</p>
+<p>No options.</p>
+<h3 id="scanner-actions">/scanner actions</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Switches between acting (deleting and punishing at the thresholds) and log-only mode, which only posts cards.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>true/false</td>
+<td>yes</td>
+<td>–</td>
+<td>True to delete and punish, False for log-only mode.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-thresholds">/scanner thresholds</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Sets the scores (1 to 100) where the scanner logs, deletes and punishes. Give one or more; they must stay in order log ≤ delete ≤ punish. Defaults: 60, 90 and 97.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>log</code></td>
+<td>integer</td>
+<td>no</td>
+<td>1 to 100</td>
+<td>Post a card for messages at or above this score.</td>
+</tr>
+<tr>
+<td><code>delete</code></td>
+<td>integer</td>
+<td>no</td>
+<td>1 to 100</td>
+<td>Also delete messages at or above this score.</td>
+</tr>
+<tr>
+<td><code>punish</code></td>
+<td>integer</td>
+<td>no</td>
+<td>1 to 100</td>
+<td>Also punish the author at or above this score.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-punishment">/scanner punishment</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Chooses what happens to the author at the punish threshold: nothing, a timeout (default 1 hour), a kick or a ban.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>action</code></td>
+<td>text</td>
+<td>yes</td>
+<td>one of: No punishment (<code>none</code>), Timeout (<code>timeout</code>), Kick (<code>kick</code>), Ban (<code>ban</code>)</td>
+<td>No punishment, Timeout, Kick or Ban.</td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 32 characters</td>
+<td>Timeout length, e.g. <code>1h</code> or <code>2d</code>, from 1 minute to 28 days. Only for Timeout.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-hacked">/scanner hacked</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Chooses what happens when an account posts the same link in 3 or more channels within 2 minutes: nothing, delete those messages, or delete them and time out the author (the default).</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>action</code></td>
+<td>text</td>
+<td>yes</td>
+<td>one of: Do nothing (<code>none</code>), Delete the messages (<code>delete</code>), Delete the messages and time out (<code>delete_timeout</code>)</td>
+<td>Do nothing, Delete the messages, or Delete the messages and time out.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-mod-role">/scanner mod-role</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Sets the role pinged on punishments, raids and tickets (default: /perms Mod/Admin roles).</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>role</code></td>
+<td>role</td>
+<td>no</td>
+<td>–</td>
+<td>The role to ping. Leave it empty to stop pinging.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-invites">/scanner invites</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Chooses whether Discord invite links are allowed or count towards the score (flagged is the default).</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allow</code></td>
+<td>true/false</td>
+<td>yes</td>
+<td>–</td>
+<td>True to allow invites, False to flag them.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-channel">/scanner channel</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Gives a channel a rule: Monitor (scanned in &quot;only monitored channels&quot; mode), Exempt (never scanned) or Clear the rule. Threads follow their parent channel.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>yes</td>
+<td>channel types: GuildText, GuildVoice, GuildAnnouncement, GuildStageVoice, GuildForum</td>
+<td>The channel.</td>
+</tr>
+<tr>
+<td><code>rule</code></td>
+<td>text</td>
+<td>yes</td>
+<td>one of: Monitor (<code>monitor</code>), Exempt (<code>exempt</code>), Clear the rule (<code>clear</code>)</td>
+<td>Monitor, Exempt or Clear the rule.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-channel-mode">/scanner channel-mode</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Chooses which channels are scanned: all except exempt ones (the default), or only monitored ones.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode</code></td>
+<td>text</td>
+<td>yes</td>
+<td>one of: All channels except exempt ones (<code>all</code>), Only monitored channels (<code>selected</code>)</td>
+<td>All channels except exempt ones, or Only monitored channels.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-exempt-role">/scanner exempt-role</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Stops scanning members with a role, or starts again. Members with the Moderator level or higher are never scanned anyway.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>role</code></td>
+<td>role</td>
+<td>yes</td>
+<td>–</td>
+<td>The role.</td>
+</tr>
+<tr>
+<td><code>exempt</code></td>
+<td>true/false</td>
+<td>yes</td>
+<td>–</td>
+<td>True to exempt the role, False to scan it again.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-allow">/scanner allow</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Puts a domain on the allow list: links to it and its subdomains skip the link checks. A domain on a threat list or the block list is still flagged.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>domain</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 300 characters</td>
+<td>The domain, e.g. <code>example.com</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-block">/scanner block</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Puts a domain on the block list: links to it and its subdomains score at least 90. Official domains such as discord.com can't be blocked.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>domain</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 300 characters</td>
+<td>The domain, e.g. <code>example.com</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-unlist">/scanner unlist</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Removes a domain from the allow or block list.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>domain</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 300 characters</td>
+<td>The domain, e.g. <code>example.com</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-nsfw-links">/scanner nsfw-links</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Chooses what happens to links to adult sites (from public adult-domain lists): Ignore, Log (a card), Delete, or Delete and time out. This is separate from the scam score and never applies in channels Discord marks age-restricted (threads follow their parent). New servers: Delete; servers that had PolarBot before 0.3.1: Log. In log-only mode they are only logged.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>action</code></td>
+<td>text</td>
+<td>yes</td>
+<td>one of: Ignore (<code>ignore</code>), Log (<code>log</code>), Delete (<code>delete</code>), Delete and time out (<code>delete_timeout</code>)</td>
+<td>Ignore, Log, Delete, or Delete and time out (the timeout length of <code>/scanner punishment</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-analyze">/scanner analyze</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>A dry run: shows the score 0 to 100, what the scanner would do under the current settings, every reason with its weight, a plain-English &quot;Why&quot; for the strongest reasons, what to do when the rating is Elevated or higher, the domains and a line per attachment. Nothing is stored, deleted or posted. Also available by right-clicking a message → Apps → Analyze with PolarBot (Moderator).</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 2000 characters</td>
+<td>Text to analyze, e.g. a message you were sent elsewhere.</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 200 characters</td>
+<td>A link to a message in this server (right-click → Copy Message Link). Only channels you can read.</td>
+</tr>
+<tr>
+<td><code>attachment</code></td>
+<td>attachment</td>
+<td>no</td>
+<td>–</td>
+<td>A file to check by name and type; an image is read for text too.</td>
+</tr>
+<tr>
+<td><code>attachment2</code></td>
+<td>attachment</td>
+<td>no</td>
+<td>–</td>
+<td>A second file to check.</td>
+</tr>
+<tr>
+<td><code>attachment3</code></td>
+<td>attachment</td>
+<td>no</td>
+<td>–</td>
+<td>A third file to check.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-phrase-add">/scanner phrase add</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Adds one of your server's own scam phrases (up to 50). Messages containing it score higher: weight 1 adds a little, 5 about as much as the strongest built-in phrase. It only ever adds to a score. Matching ignores case, punctuation and look-alike letters and needs whole words.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>yes</td>
+<td>3 to 100 characters</td>
+<td>The phrase, 3 to 100 characters, e.g. <code>free coins</code>.</td>
+</tr>
+<tr>
+<td><code>weight</code></td>
+<td>integer</td>
+<td>yes</td>
+<td>1 to 5</td>
+<td>1 (a little) to 5 (a lot).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-phrase-remove">/scanner phrase remove</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Removes a custom phrase, by its number from the list or by the phrase itself.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>integer</td>
+<td>no</td>
+<td>at least 1</td>
+<td>The number shown by <code>/scanner phrase list</code>.</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 100 characters</td>
+<td>Or the phrase itself.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scanner-phrase-list">/scanner phrase list</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Lists the server's custom phrases with their numbers and weights.</p>
+<p>No options.</p>
+<h2 id="setup">/setup</h2>
+<p>Sets the log channel: PolarBot posts moderation actions, scanner cards and, depending on the log level, other server events there. PolarBot checks that it can view the channel, send messages and embed links in it and refuses the channel otherwise. Change it later with <code>/config log-channel</code>.
+Next steps: give your staff roles a level with <code>/perms set</code>, run <code>/perms authorize</code> once, and check the scanner with <code>/scanner status</code>.</p>
+<ul>
+<li><strong>Required level:</strong> Admin</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/setup log_channel:#mod-log</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>log_channel</code></td>
+<td>channel</td>
+<td>yes</td>
+<td>channel types: GuildText, GuildAnnouncement</td>
+<td>A text or announcement channel in this server where PolarBot can view, send messages and embed links.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ship">/ship</h2>
+<p>Calculates the love percentage of two people (you and someone, if you give one). The same pair always gets the same result. Nobody is pinged.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/ship first: @someone second: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>first</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The first person.</td>
+</tr>
+<tr>
+<td><code>second</code></td>
+<td>user</td>
+<td>no</td>
+<td>–</td>
+<td>The second person; you if left out.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="slap">/slap</h2>
+<p>Slaps someone, with whatever is at hand. Nobody is pinged.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/slap user: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>Who to slap.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="slowmode">/slowmode</h2>
+<p>Sets the channel's slowmode: each member must wait this many seconds between messages. 0 turns it off; the most Discord allows is 21600 (6 hours). Without <code>channel</code> it changes the channel you are in. PolarBot needs the Manage Channel permission there (Manage Threads in a thread). The change shows in the audit log and is posted in the log channel (log level 2 or higher).</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/slowmode seconds:10</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>seconds</code></td>
+<td>integer</td>
+<td>yes</td>
+<td>0 to 21600</td>
+<td>Seconds between messages, 0 to 21600. 0 turns slowmode off.</td>
+</tr>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>no</td>
+<td>channel types: GuildText, GuildVoice, GuildStageVoice, GuildForum, GuildMedia</td>
+<td>The channel. Default: the one you are in.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="steal">/steal</h2>
+<p>Looks through the last 50 messages in this channel for the newest image posted by someone other than you (and not PolarBot), and posts it as a GIF, like <code>/gif</code>. With <code>from:</code> it only takes that person's images; with <code>caption:</code> it adds a caption. It works in servers PolarBot is in, because PolarBot has to read the channel.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> no (servers PolarBot is in)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/steal from: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>from</code></td>
+<td>user</td>
+<td>no</td>
+<td>–</td>
+<td>Only take an image this person posted.</td>
+</tr>
+<tr>
+<td><code>caption</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 200 characters</td>
+<td>Optional text (up to 200 characters) shown in a white bar above the image.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sus">/sus</h2>
+<p>Measures how sus someone (or you) is. The same person always gets the same result.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/sus user: @someone</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>no</td>
+<td>–</td>
+<td>Who to check; you if left out.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ticket">/ticket</h2>
+<p>A panel with an &quot;Open a ticket&quot; button (<code>/ticket panel</code>, Admin) lets a member start a private thread with the moderators. PolarBot names it <code>ticket-</code> plus the member's name, adds the member and pings the moderator role once (the role set with <code>/scanner mod-role</code>, else the roles given Mod or Admin with <code>/perms</code>; Discord adds the role's members to the private thread only if the role is mentionable or has Manage Threads). Each member can have one open ticket per server. The member who opened a ticket or any Moderator closes it with <code>/ticket close</code> inside the thread: the thread is archived and locked. Moderators add people with <code>/ticket add</code>. Opening and closing are posted in the log channel without any message content. A ticket stores only the member's ID, the thread and the times, and is deleted 180 days after it was closed. PolarBot needs Create Private Threads, Manage Threads and Send Messages in Threads in the panel's channel.</p>
+<ul>
+<li><strong>Required level:</strong> User to Admin</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/ticket close reason:solved</code></li>
+</ul>
+<h3 id="ticket-panel">/ticket panel</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Posts the panel with the &quot;Open a ticket&quot; button. Admin only.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>yes</td>
+<td>channel types: GuildText</td>
+<td>The text channel for the panel; tickets are private threads in it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ticket-close">/ticket close</h3>
+<p><strong>Required level:</strong> User</p>
+<p>Closes the ticket you run it in (archives and locks the thread). The member who opened it or a Moderator.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>no</td>
+<td>1 to 200 characters</td>
+<td>Optional, up to 200 characters; it is kept with the ticket and shown in the log.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ticket-add">/ticket add</h3>
+<p><strong>Required level:</strong> Moderator</p>
+<p>Adds a member to the ticket you run it in. Moderator only.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The member to add.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="timeout">/timeout</h2>
+<p>Puts the member in a Discord timeout: they can still read, but can't send messages, react or speak until it ends. The same rank rules as <code>/ban</code> apply. End it early with <code>/untimeout</code>.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/timeout user:@Spammer duration:1h reason:Spam</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The member to time out.</td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 32 characters</td>
+<td>How long, e.g. <code>10m</code>, <code>1h30m</code> or <code>7d</code> (units s, m, h, d, w), at most 28 days.</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 500 characters</td>
+<td>Why, at most 500 characters. Shown in the audit log and the log channel.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unban">/unban</h2>
+<p>Lifts a ban. Banned users aren't in the server, so paste their user ID (from the server's ban list or the log channel). Tells you when the user isn't banned.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/unban user:123456789012345678 reason:Appeal accepted</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The banned user's ID.</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 500 characters</td>
+<td>Why, at most 500 characters. Shown in the audit log and the log channel.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unlock">/unlock</h2>
+<p>Puts back the permissions the channel had before <code>/lock</code>. With <code>server:True</code> only the channels a server lock locked (<code>/lock server:True</code>, or raid mode) are restored; channels you locked one by one with <code>/lock channel:</code> stay locked until you unlock them with <code>/unlock channel:</code>. Channels that were deleted in the meantime are dropped from the list. If some permissions can't be restored, you are told, and running the command again retries only those. PolarBot needs View Channel, Manage Channels and Manage Roles in the channel.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/unlock</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>no</td>
+<td>channel types: GuildText, GuildAnnouncement, GuildForum, GuildMedia</td>
+<td>The channel to unlock. Default: the one you are in.</td>
+</tr>
+<tr>
+<td><code>server</code></td>
+<td>true/false</td>
+<td>no</td>
+<td>–</td>
+<td>Unlock only the channels a server lock locked. Channels locked one by one stay locked.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="untimeout">/untimeout</h2>
+<p>Ends the member's timeout now. The same rank rules as <code>/ban</code> apply.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/untimeout user:@Member reason:Calmed down</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The member whose timeout to remove.</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>no</td>
+<td>at most 500 characters</td>
+<td>Why, at most 500 characters. Shown in the audit log and the log channel.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="uwu">/uwu</h2>
+<p>Turns r and l into w, adds a y after n before a vowel, and ends with a face. You were warned.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/uwu text: hello there</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 400 characters</td>
+<td>The text.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="warn">/warn</h2>
+<p>Records a warning with a reason and posts it in the log channel. PolarBot doesn't message the member, so tell them yourself if they should know. The same rank rules as <code>/ban</code> apply. Warnings are deleted after 180 days; list them with <code>/warnings</code>.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/warn user:@Member reason:No advertising in #general</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The member to warn.</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 500 characters</td>
+<td>Why, required, at most 500 characters.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="warnings">/warnings</h2>
+<p>Shows how many warnings the user has in this server and the latest 10, with reason, moderator and date.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/warnings user:@Member</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user</code></td>
+<td>user</td>
+<td>yes</td>
+<td>–</td>
+<td>The user whose warnings to show.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="welcome">/welcome</h2>
+<p>When a member joins, PolarBot posts your welcome message in the channel you chose. The text can use {user} (mentions the new member, the only mention that ever pings), {server} (the server's name) and {count} (the member count). Optionally new members also get a role (<code>/welcome autorole</code>): PolarBot must have Manage Roles, the role must be below PolarBot's own highest role, and a role with a powerful permission (Administrator, Manage Server, Manage Roles, Manage Channels, Ban, Kick, Timeout, Manage Messages or Mention Everyone) is refused. Bots are never welcomed, and nothing is posted or given while raid mode is on. If posting or the role fails, PolarBot logs it (at most once an hour per server) and does not retry. Settings are server settings; nothing about members is stored. Admin only.</p>
+<ul>
+<li><strong>Required level:</strong> Admin</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+<li><strong>Example:</strong> <code>/welcome set channel:#welcome message:Welcome to the server!</code></li>
+</ul>
+<h3 id="welcome-set">/welcome set</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Turns the welcome message on with this text and channel.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel</code></td>
+<td>channel</td>
+<td>yes</td>
+<td>channel types: GuildText, GuildAnnouncement</td>
+<td>The channel PolarBot posts the welcome message in.</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>text</td>
+<td>yes</td>
+<td>1 to 1000 characters</td>
+<td>Up to 1000 characters, with {user}, {server} and {count} if you like.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="welcome-off">/welcome off</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Stops posting the welcome message (the text is kept). The auto-role is separate.</p>
+<p>No options.</p>
+<h3 id="welcome-test">/welcome test</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Shows how the message looks for you and what is set up. Nothing is posted and nobody is mentioned.</p>
+<p>No options.</p>
+<h3 id="welcome-autorole">/welcome autorole</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Gives every new member this role when they join.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>role</code></td>
+<td>role</td>
+<td>yes</td>
+<td>–</td>
+<td>The role to give. It must be below PolarBot's highest role and have no powerful permission.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="welcome-autorole-off">/welcome autorole-off</h3>
+<p><strong>Required level:</strong> Admin</p>
+<p>Stops giving a role to new members.</p>
+<p>No options.</p>
+<h2 id="yell">/yell</h2>
+<p>Repeats the text in capitals with plenty of exclamation marks.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+<li><strong>Example:</strong> <code>/yell text: it's friday</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and choices</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>yes</td>
+<td>at most 400 characters</td>
+<td>The text.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="message-command-make-gif">Message command: Make GIF</h2>
+<p>A message command (right-click a message → Apps → Make GIF). It has no options: it runs on the message you clicked.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+</ul>
+<h2 id="message-command-check-with-polarbot">Message command: Check with PolarBot</h2>
+<p>A message command (right-click a message → Apps → Check with PolarBot). It has no options: it runs on the message you clicked.</p>
+<ul>
+<li><strong>Required level:</strong> User</li>
+<li><strong>In DMs:</strong> yes, and anywhere once added to your account</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to everyone</li>
+</ul>
+<h2 id="message-command-analyze-with-polarbot">Message command: Analyze with PolarBot</h2>
+<p>A message command (right-click a message → Apps → Analyze with PolarBot). It has no options: it runs on the message you clicked.</p>
+<ul>
+<li><strong>Required level:</strong> Moderator</li>
+<li><strong>In DMs:</strong> no (servers only)</li>
+<li><strong>Shown before <code>/perms authorize</code>:</strong> to Administrators only</li>
+</ul>

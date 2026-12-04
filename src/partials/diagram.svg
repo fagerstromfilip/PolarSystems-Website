@@ -1,0 +1,31 @@
+<svg viewBox="0 0 420 604" role="img" aria-labelledby="dg-t dg-d">
+<title id="dg-t">PolarSystems architecture</title>
+<desc id="dg-d">Discord, outside, connects through its gateway to PolarBot. PolarBot connects over WebSocket to PolarManager, which runs game servers as systemd units. PolarManager talks over loopback to PolarBridge in Minecraft and PolarScript in Stormworks. Everything except Discord sits inside a dashed boundary labelled your hardware.</desc>
+<rect class="dg-boundary" x="8" y="118" width="404" height="478" rx="16"/>
+<text class="dg-zone" x="28" y="146">Your hardware</text>
+<rect class="dg-ext dg-node dg-n1" x="110" y="12" width="200" height="64" rx="8"/>
+<text class="dg-title" x="210" y="40" text-anchor="middle">Discord</text>
+<text class="dg-sub" x="210" y="60" text-anchor="middle">outside service</text>
+<path class="dg-link dg-wire dg-w1" pathLength="1" d="M210 78v80"/><path class="dg-flow dg-w1" pathLength="1" d="M210 78v80"/>
+<text class="dg-proto" x="222" y="112">gateway</text>
+<rect class="dg-box dg-node dg-n2" x="110" y="160" width="200" height="70" rx="8"/>
+<text class="dg-title" x="210" y="190" text-anchor="middle">PolarBot</text>
+<text class="dg-sub" x="210" y="211" text-anchor="middle">Discord moderation</text>
+<path class="dg-link dg-wire dg-w2" pathLength="1" d="M210 232v66"/><path class="dg-flow dg-w2" pathLength="1" d="M210 232v66"/>
+<text class="dg-proto" x="222" y="270">WebSocket</text>
+<rect class="dg-box dg-node dg-n3" x="80" y="300" width="260" height="78" rx="8"/>
+<text class="dg-title" x="210" y="330" text-anchor="middle">PolarManager</text>
+<text class="dg-sub" x="210" y="351" text-anchor="middle">runs game servers</text>
+<text class="dg-sub" x="210" y="367" text-anchor="middle">as systemd units</text>
+<path class="dg-link dg-wire dg-w3" pathLength="1" d="M170 380 115 458"/><path class="dg-flow dg-w3" pathLength="1" d="M170 380 115 458"/>
+<path class="dg-link dg-wire dg-w3" pathLength="1" d="M250 380 305 458"/><path class="dg-flow dg-w3" pathLength="1" d="M250 380 305 458"/>
+<text class="dg-proto" x="210" y="428" text-anchor="middle">loopback</text>
+<rect class="dg-box dg-node dg-n4" x="28" y="460" width="174" height="104" rx="8"/>
+<text class="dg-title" x="115" y="492" text-anchor="middle">PolarBridge</text>
+<text class="dg-sub" x="115" y="514" text-anchor="middle">inside a Minecraft</text>
+<text class="dg-sub" x="115" y="531" text-anchor="middle">server or proxy</text>
+<rect class="dg-box dg-node dg-n4" x="218" y="460" width="174" height="104" rx="8"/>
+<text class="dg-title" x="305" y="492" text-anchor="middle">PolarScript</text>
+<text class="dg-sub" x="305" y="514" text-anchor="middle">inside a Stormworks</text>
+<text class="dg-sub" x="305" y="531" text-anchor="middle">dedicated server</text>
+</svg>

@@ -1,0 +1,135 @@
+<!--
+title: Email for polarweb: confirmation codes and notices
+description: How polarweb sends account mail (confirmation codes, password resets, security notices) over plain SMTP to a local Postfix, and how to set it up.
+-->
+<h1 id="email-for-polarweb">Email for polarweb</h1>
+<p>polarweb sends the mail an account needs (confirmation codes, password resets, security notices) with plain SMTP to Postfix on this machine. It never holds relay passwords. This guide is only <strong>additions</strong> to a Postfix that already works: nothing here replaces your <code>main.cf</code>.</p>
+<p>The result:</p>
+<ul>
+<li><code>noreply@polarsystems.net</code> and <code>security@polarsystems.net</code> (and other automated senders) go out through <strong>Brevo</strong> (<code>smtp-relay.brevo.com:587</code>).</li>
+<li>Your own addresses go out through <strong>smtp2go</strong> (<code>mail.smtp2go.com:587</code>).</li>
+<li>polarweb talks to a <strong>loopback-only</strong> Postfix listener that accepts only those two sender addresses.</li>
+</ul>
+<p><strong>Who does what:</strong> every step here is the owner's. Steps are marked <strong>[sudo]</strong>, <strong>[DNS]</strong> (Cloudflare) or <strong>[credentials]</strong>. Nothing is run by an agent.</p>
+<h2 id="1-back-up-the-postfix-configuration-sudo">1. Back up the Postfix configuration [sudo]</h2>
+<pre><code class="language-sh">sudo cp -a /etc/postfix &quot;/etc/postfix.bak-$(date +%F)&quot;
+</code></pre>
+<p>This is also the rollback (see the end).</p>
+<h2 id="2-relay-credentials-sudo-credentials">2. Relay credentials [sudo] [credentials]</h2>
+<p>Create the SMTP credentials at both providers (Brevo: <em>SMTP &amp; API</em>, an SMTP key; smtp2go: <em>SMTP Users</em>). Type them into a root-only file; they never go on a command line or into the repository:</p>
+<pre><code class="language-sh">sudo install -m 0600 /dev/null /etc/postfix/sasl_passwd
+sudoedit /etc/postfix/sasl_passwd
+</code></pre>
+<pre><code>[smtp-relay.brevo.com]:587   BREVO_LOGIN:BREVO_SMTP_KEY
+[mail.smtp2go.com]:587       SMTP2GO_USER:SMTP2GO_PASSWORD
+</code></pre>
+<pre><code class="language-sh">sudo postmap /etc/postfix/sasl_passwd
+sudo chmod 0600 /etc/postfix/sasl_passwd /etc/postfix/sasl_passwd.db
+</code></pre>
+<p>If <code>/etc/postfix/sasl_passwd</code> already exists for another relay, add the two lines to it instead.</p>
+<h2 id="3-which-sender-uses-which-relay-sudo">3. Which sender uses which relay [sudo]</h2>
+<p><code>/etc/postfix/sender_relay</code>:</p>
+<pre><code>noreply@polarsystems.net    [smtp-relay.brevo.com]:587
+security@polarsystems.net   [smtp-relay.brevo.com]:587
+@polarsystems.net           [mail.smtp2go.com]:587
+</code></pre>
+<p>A full address wins over <code>@polarsystems.net</code>, so every other address of the domain (your human ones) goes through smtp2go. Add one line per further automated sender, with Brevo.</p>
+<p><code>/etc/postfix/tls_policy</code> (TLS is required towards the relays only; direct delivery to other servers stays opportunistic):</p>
+<pre><code>[smtp-relay.brevo.com]:587   encrypt
+[mail.smtp2go.com]:587       encrypt
+</code></pre>
+<pre><code class="language-sh">sudo postmap /etc/postfix/sender_relay /etc/postfix/tls_policy
+</code></pre>
+<p>Add to <code>/etc/postfix/main.cf</code> (if a setting already exists, change it instead of adding a second line):</p>
+<pre><code>smtp_sasl_auth_enable = yes
+smtp_sasl_security_options = noanonymous
+smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
+smtp_sender_dependent_authentication = yes
+sender_dependent_relayhost_maps = hash:/etc/postfix/sender_relay
+smtp_tls_policy_maps = hash:/etc/postfix/tls_policy
+</code></pre>
+<p>SASL needs the Postfix SASL plugin (<code>sudo apt install libsasl2-modules</code>). Your existing <code>relayhost</code>, if any, is used for senders that match nothing above.</p>
+<h2 id="4-intake-for-polarweb-a-listener-on-127001-only-sudo">4. Intake for polarweb: a listener on 127.0.0.1 only [sudo]</h2>
+<p>A separate listener is the simplest way to accept only two senders: a rule on port 25 would also hit mail arriving from the internet. Add to <code>/etc/postfix/master.cf</code>:</p>
+<pre><code>127.0.0.1:2526 inet n - y - - smtpd
+  -o syslog_name=postfix/polarweb
+  -o smtpd_client_restrictions=permit
+  -o smtpd_sender_restrictions=check_sender_access hash:/etc/postfix/polarweb_senders,reject
+  -o smtpd_relay_restrictions=permit
+  -o smtpd_recipient_restrictions=permit
+</code></pre>
+<p><code>/etc/postfix/polarweb_senders</code>:</p>
+<pre><code>noreply@polarsystems.net    OK
+security@polarsystems.net   OK
+</code></pre>
+<pre><code class="language-sh">sudo postmap /etc/postfix/polarweb_senders
+sudo postfix check &amp;&amp; sudo systemctl reload postfix
+ss -ltn | grep 2526      # only 127.0.0.1:2526
+</code></pre>
+<p>Any program on this machine can use that port, but only as one of the two senders, and only through Brevo. In <code>/etc/polarweb/config.toml</code> and <code>/etc/polarweb-testing/config.toml</code> the mail section already says <code>smtp_port = 2526</code>; restart polarweb after changing it.</p>
+<h2 id="5-test-the-relays-sudo">5. Test the relays [sudo]</h2>
+<pre><code class="language-sh">printf 'Subject: relay test\n\nhello\n' | sendmail -f noreply@polarsystems.net you@example.org
+sudo postqueue -p                         # empty when it was sent
+sudo journalctl -t postfix/smtp -n 20     # relay=smtp-relay.brevo.com ... status=sent
+</code></pre>
+<p>Repeat with <code>-f contact@polarsystems.net</code> (the log must say <code>mail.smtp2go.com</code>). Test the intake:</p>
+<pre><code class="language-sh">swaks --to you@example.org --from noreply@polarsystems.net --server 127.0.0.1:2526        # accepted
+swaks --to you@example.org --from someone@polarsystems.net --server 127.0.0.1:2526        # rejected: 554
+</code></pre>
+<p>In the received mail, open the headers: <code>dkim=pass</code> and <code>dmarc=pass</code> for the sending domain. If the queue holds mail, <code>sudo postqueue -p</code> shows the reason; <code>sudo postqueue -f</code> retries.</p>
+<h2 id="6-dns-records-at-cloudflare-dns">6. DNS records at Cloudflare [DNS]</h2>
+<p>All mail records are <strong>DNS only</strong> (grey cloud). Change nothing else.</p>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>brevo1._domainkey</code>, <code>brevo2._domainkey</code> (CNAME)</td>
+<td>Already exist. Leave them.</td>
+</tr>
+<tr>
+<td>smtp2go: the three CNAMEs under <em>Sender Domains</em> → <em>polarsystems.net</em> (a return-path <code>em…</code>, a DKIM <code>s…._domainkey</code> and, optionally, the tracking <code>link</code>)</td>
+<td><strong>Add</strong> each exactly as smtp2go shows it (name and target), then press <em>Verify</em> there. The return-path one makes SPF align with your domain.</td>
+</tr>
+<tr>
+<td>SPF: the one <code>TXT</code> record at <code>polarsystems.net</code> starting <code>v=spf1</code></td>
+<td>Check it includes both relays and, only if this machine still sends directly, its address. Keep a single SPF record: <code>v=spf1 include:spf.brevo.com include:spf.smtp2go.com ip4:YOUR.SERVER.IP ~all</code>. Check with <code>dig +short TXT polarsystems.net</code>.</td>
+</tr>
+<tr>
+<td><code>mail._domainkey</code> (TXT, 1024-bit)</td>
+<td><strong>Replace</strong> with a 2048-bit key, but only if this machine also signs mail it sends directly (step 7).</td>
+</tr>
+<tr>
+<td><code>_dmarc</code> (TXT)</td>
+<td><strong>Later</strong>, see step 8.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-a-2048-bit-dkim-key-for-direct-mail-sudo-dns">7. A 2048-bit DKIM key for direct mail [sudo] [DNS]</h2>
+<p>Only if mail leaves this machine directly and is signed with OpenDKIM. Use a new selector first so nothing breaks:</p>
+<pre><code class="language-sh">sudo opendkim-genkey -b 2048 -s mail2 -d polarsystems.net -D /etc/opendkim/keys/polarsystems.net
+sudo chown opendkim: /etc/opendkim/keys/polarsystems.net/mail2.private
+</code></pre>
+<p>Publish the content of <code>mail2.txt</code> as a <code>TXT</code> record <code>mail2._domainkey</code> (Cloudflare joins long values itself), wait until <code>dig +short TXT mail2._domainkey.polarsystems.net</code> answers, point your OpenDKIM key table at <code>mail2</code>, reload OpenDKIM, send a test and see <code>dkim=pass</code>. Remove the old <code>mail._domainkey</code> record after a week. Adjust the paths to your OpenDKIM layout.</p>
+<h2 id="8-dmarc-dns">8. DMARC [DNS]</h2>
+<p>Leave <code>_dmarc</code> at <code>v=DMARC1; p=none; rua=mailto:contact@polarsystems.net</code> until the reports (sent to <code>rua</code>) show aligned SPF or DKIM for every source of your mail, usually a few weeks. Then:</p>
+<ol>
+<li><code>p=quarantine</code> (add <code>pct=25</code>, then raise it);</li>
+<li><code>p=reject</code>, with <code>adkim=s</code> where every source signs with your own domain.</li>
+</ol>
+<p>Go back one step if a real sender shows up failing.</p>
+<h2 id="9-direct-delivery-rdns-and-the-spamhaus-pbl">9. Direct delivery, rDNS and the Spamhaus PBL</h2>
+<p>Your address at Tele2 is a consumer broadband address. Its reverse DNS (PTR) is a generic name that Tele2 owns and does not change for consumer plans, and consumer ranges are on the Spamhaus Policy Block List (PBL), so many receivers refuse mail sent directly from it. The relays make this irrelevant: they deliver, from addresses with proper PTR records. Check with <code>dig -x YOUR.SERVER.IP +short</code>.</p>
+<p>If you ever want direct delivery, ask Tele2 for a business plan with a <strong>static address</strong>, a <strong>custom PTR</strong> (for example <code>mail.polarsystems.net</code>, with a matching <code>A</code> record) and <strong>removal of that address from the PBL</strong> (Spamhaus lets the address's owner do this for static addresses). Until then keep sending through the relays.</p>
+<h2 id="roll-back">Roll back</h2>
+<pre><code class="language-sh">sudo cp -a /etc/postfix/main.cf /etc/postfix/main.cf.new        # keep a copy of what you had
+sudo cp -a /etc/postfix.bak-DATE/main.cf /etc/postfix/main.cf   # DATE from step 1
+sudo cp -a /etc/postfix.bak-DATE/master.cf /etc/postfix/master.cf
+sudo rm -f /etc/postfix/sasl_passwd* /etc/postfix/sender_relay* /etc/postfix/tls_policy* /etc/postfix/polarweb_senders*   # only if you did not have them before
+sudo postfix check &amp;&amp; sudo systemctl reload postfix
+</code></pre>
+<p>Then polarweb cannot send mail until the listener is back; sign-up and resets show an error but nothing else breaks. The DNS records you added are harmless to leave.</p>

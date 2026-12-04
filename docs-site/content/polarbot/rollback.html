@@ -1,0 +1,80 @@
+<!--
+title: Roll back PolarBot to the previous version
+description: Go back to the PolarBot version you ran before an update when the new one misbehaves, using the kept jar and the database backup.
+-->
+<h1 id="roll-back-polarbot">Roll back PolarBot</h1>
+<p>Go back to the version you ran before an <a href="update.html">update</a>, for example when the new version
+misbehaves.</p>
+<h2 id="why-the-database-matters">Why the database matters</h2>
+<p>A release may add database migrations. The bot runs them at startup, and an <strong>older version
+refuses to start on a database that a newer one has migrated</strong> (the log then says that a
+migration was applied that it does not know). So a rollback restores two things together:</p>
+<ul>
+<li>the previous jar, <code>/opt/polarbot/polarbot.jar.prev</code> (kept by every update), and</li>
+<li>the database backup made just before that update, <code>/var/backups/polarbot/polarbot-&lt;STAMP&gt;.db</code>.</li>
+</ul>
+<p>Everything written to the database since that backup (new settings, punishments recorded,
+authorizations) is lost. If the update added no migrations (the changelog and
+<code>git diff --stat &lt;old commit&gt; &lt;new commit&gt; -- kt/polarbot/migrations</code> tell you), you can
+skip the database steps and keep that data.</p>
+<h2 id="steps">Steps</h2>
+<p>Find the backup taken by the update you are undoing (the newest one, usually):</p>
+<pre><code class="language-sh">sudo ls -1t /var/backups/polarbot/
+</code></pre>
+<p>Then, with its time stamp in place of <code>&lt;STAMP&gt;</code>:</p>
+<pre><code class="language-sh">sudo systemctl stop polarbot
+sudo cp -a /opt/polarbot/polarbot.jar.prev /opt/polarbot/polarbot.jar
+sudo cp -a /var/backups/polarbot/polarbot-&lt;STAMP&gt;.db /var/lib/private/polarbot/polarbot.db
+sudo rm -f /var/lib/private/polarbot/polarbot.db-wal /var/lib/private/polarbot/polarbot.db-shm
+sudo cp -a /var/backups/polarbot/polarbot-&lt;STAMP&gt;.db-wal /var/lib/private/polarbot/polarbot.db-wal 2&gt;/dev/null || true
+sudo systemctl start polarbot
+sudo journalctl -u polarbot -n 30 --no-pager
+</code></pre>
+<ul>
+<li>The first <code>cp</code> puts the old jar back; <code>polarbot.jar.prev</code> stays, so you can roll forward again
+by installing the new jar again.</li>
+<li>The database copy, the removal of the newer write-ahead files and the copy of the backup's
+own write-ahead file (if it has one) restore the database exactly as it was before the
+update.</li>
+<li>The log shows the old version in its first line; <code>/about</code> shows it in Discord.</li>
+</ul>
+<p>A rollback posts no update notice. If you restored the database, it no longer remembers that
+the newer version was announced, so updating to it again posts its notice once more.</p>
+<h2 id="going-back-from-050-to-040">Going back from 0.5.0 to 0.4.0</h2>
+<p>PolarBot 0.5.0 adds the migration <code>0009_v050.sql</code> (raid and lock state, moderator notes, custom
+phrases and new server settings). <strong>0.4.0 refuses to start on a database that 0.5.0 has migrated</strong>,
+so going back to 0.4.0 means restoring the database backup that <code>install.sh</code> made just before
+the 0.5.0 install, together with <code>polarbot.jar.prev</code>, exactly as in <a href="#steps">Steps</a> above.
+Everything written since that backup is lost: moderator notes, custom phrases, raid and lock
+state, the new settings, and any punishments or authorizations recorded after it. (A channel
+that <code>/lock</code> or raid mode locked stays locked in Discord, because the record of what to restore
+is in the newer database: unlock such channels by hand in Discord, or run <code>/unlock</code> before you
+roll back.) <code>install.sh</code> keeps only the 10 newest backups, so copy the one made by the 0.5.0
+install somewhere safe before you update again.</p>
+<h2 id="back-to-the-rust-version-03x">Back to the Rust version (0.3.x)</h2>
+<p>Before you need this: <code>install.sh</code> keeps only the 10 newest database backups. After the install
+that moved you to the jar, copy the backup it made (the newest file in <code>/var/backups/polarbot/</code>
+then) somewhere safe, for example <code>sudo cp -a /var/backups/polarbot/polarbot-&lt;STAMP&gt;.db* /root/</code>, so
+a later update does not rotate away your last backup from the Rust version.</p>
+<p>PolarBot 0.4.0 replaced the Rust binary with a jar. The first <code>install.sh</code> over a 0.3.x install
+leaves <code>/opt/polarbot/polarbot</code> (and <code>polarbot.prev</code>) alone and keeps the old unit as
+<code>/etc/systemd/system/polarbot.service.rust</code>, so going back to 0.3.x is:</p>
+<pre><code class="language-sh">sudo systemctl stop polarbot
+sudo cp -a /etc/systemd/system/polarbot.service.rust /etc/systemd/system/polarbot.service
+sudo systemctl daemon-reload
+sudo systemctl start polarbot
+sudo journalctl -u polarbot -n 30 --no-pager
+</code></pre>
+<p>0.4.0 adds no database migrations, so 0.3.2 starts on the database as it is and keeps everything
+written meanwhile. Only if a later version (after 0.4.0) migrated the database, restore the backup
+as in the steps above before starting. The install never removes the old binary; if
+<code>/opt/polarbot/polarbot</code> is gone anyway, the tag <code>v0.3.2</code> has the source and the unit to build it
+again.</p>
+<h2 id="rolling-back-further">Rolling back further</h2>
+<p><code>polarbot.jar.prev</code> is only the version before the last update. For anything older, check out that
+tag in your clone, build the jar (<a href="update.html#1-get-and-build-the-new-version-on-your-computer">Update, step 1</a>
+with <code>git checkout &lt;tag&gt;</code>), install it, and restore a database backup from that time.</p>
+<h2 id="if-you-also-changed-the-unit">If you also changed the unit</h2>
+<p>If the update installed a new <code>deploy/polarbot-jvm.service</code>, install the old one from your clone
+(<code>git show &lt;old commit&gt;:deploy/polarbot-jvm.service | sudo tee /etc/systemd/system/polarbot.service</code>)
+and run <code>sudo systemctl daemon-reload</code> before starting.</p>

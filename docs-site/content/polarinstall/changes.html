@@ -1,0 +1,180 @@
+<!--
+title: What PolarInstall changes on your system
+description: Everything PolarInstall installs, per operating system. All three install scripts do the same steps in the same order, starting with a backup.
+-->
+<h1 id="what-it-changes-on-your-system">What it changes on your system</h1>
+<p>Everything PolarInstall installs, by operating system. All three install scripts do the same
+things in the same order: stop the service, back up the database, replace the program, keep
+the configuration and stored token, start the service again. Running PolarInstall again is an
+update; it never overwrites your <code>config.toml</code>. No port is opened: the bot connects out to
+Discord, nothing connects in (until you set up <a href="../polarbot/install-web.html">command visibility</a>
+yourself).</p>
+<p>Besides the files below, PolarInstall only downloads what is listed on
+<a href="install.html#what-the-script-does">Install with PolarInstall</a>, into a temporary folder it
+deletes afterwards, and into its cache.</p>
+<h2 id="linux">Linux</h2>
+<p>Run through <code>sudo</code>; the scripts are <code>deploy/linux/deps.sh</code>, <code>deploy/install.sh</code> and, if chosen,
+<code>deploy/polarmanager/install.sh</code>. The result is exactly the <a href="../polarbot/install.html">manual install</a>
+with the OAuth part left out (<code>--no-oauth</code>).</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td>the distribution's package, so it gets security updates with the system: <code>openjdk-25-jre-headless</code> (else <code>openjdk-21-jre-headless</code>) with apt, <code>java-25-openjdk-headless</code> (else <code>java-21-openjdk-headless</code>) with dnf. Only if neither can be installed, the Temurin runtime PolarInstall carries goes to <code>/opt/polarsystems/jre</code>. The units run <code>/usr/bin/java</code> when it is Java 21 or newer, else that runtime</td>
+</tr>
+<tr>
+<td>Tesseract</td>
+<td>the package <code>tesseract-ocr</code> (apt) / <code>tesseract</code> (dnf), when the component is ticked (it is in <em>Recommended</em>)</td>
+</tr>
+<tr>
+<td>PolarBot program</td>
+<td><code>/opt/polarbot/polarbot.jar</code>, the previous one as <code>polarbot.jar.prev</code></td>
+</tr>
+<tr>
+<td>PolarBot config</td>
+<td><code>/etc/polarbot/config.toml</code> (kept when it exists)</td>
+</tr>
+<tr>
+<td>Bot token</td>
+<td><code>/etc/polarbot/discord_token.cred</code>, encrypted with <code>systemd-creds</code></td>
+</tr>
+<tr>
+<td>PolarBot data</td>
+<td><code>/var/lib/private/polarbot</code> (the database), backups in <code>/var/backups/polarbot</code> (the 10 newest)</td>
+</tr>
+<tr>
+<td>PolarBot service</td>
+<td>the systemd unit <code>polarbot</code> (<code>/etc/systemd/system/polarbot.service</code>): starts at boot, runs sandboxed as a dynamic user, restarts after a crash but not after exit status 78 (a configuration error)</td>
+</tr>
+<tr>
+<td>Logs</td>
+<td><code>journalctl -u polarbot</code></td>
+</tr>
+<tr>
+<td>PolarManager (if chosen)</td>
+<td><code>/opt/polarmanager/polarmanager.jar</code>, <code>/etc/polarmanager/config.toml</code> (from <code>config-standalone.toml</code>: one <code>polarbot</code> client, no game servers), its token and the bot's copy of it encrypted with <code>systemd-creds</code> (<code>/etc/polarmanager/*.cred</code>, <code>/etc/polarbot/polarmanager_token.cred</code>), <code>/var/lib/polarmanager</code>, <code>/var/backups/polarmanager</code>, the unit <code>polarmanager</code>, the system user <code>polarmanager</code> and the polkit rule <code>/etc/polkit-1/rules.d/50-polarmanager.rules</code></td>
+</tr>
+</tbody>
+</table>
+<p>It needs systemd 250 or newer (for <code>systemd-creds</code>) and checks that first, before it installs
+anything, naming what is missing.</p>
+<h2 id="macos">macOS</h2>
+<p>Run through <code>sudo</code> by <code>deploy/macos/install.sh</code>. PolarBot runs as a LaunchDaemon, so it starts
+with the Mac, before anyone logs in.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td>the Temurin runtime, copied to <code>/Library/PolarSystems/jre</code> (owned by root; replaced when you update)</td>
+</tr>
+<tr>
+<td>PolarBot program</td>
+<td><code>/Library/PolarSystems/polarbot/polarbot.jar</code> (and <code>.prev</code>)</td>
+</tr>
+<tr>
+<td>Config</td>
+<td><code>/Library/Application Support/PolarSystems/polarbot/config.toml</code> (kept when it exists)</td>
+</tr>
+<tr>
+<td>Bot token</td>
+<td><code>/Library/Application Support/PolarSystems/polarbot/credentials/discord_token</code>, owner <code>root</code>, group <code>_polarbot</code>, mode 0640, in a directory owned by <code>root:_polarbot</code> with mode 0750. The service account can read the token but not replace it or put anything next to it</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>/Library/Application Support/PolarSystems/polarbot/data</code> (mode 0700, owner <code>_polarbot</code>); backups in <code>.../polarbot/backups</code> (the 10 newest)</td>
+</tr>
+<tr>
+<td>Logs</td>
+<td><code>/Library/Logs/PolarSystems/polarbot.log</code></td>
+</tr>
+<tr>
+<td>Service</td>
+<td>the LaunchDaemon <code>net.polarsystems.polarbot</code> (<code>/Library/LaunchDaemons/net.polarsystems.polarbot.plist</code>): runs at load, is restarted after a non-zero exit (at most once every 30 s; launchd cannot skip exit status 78, so a configuration error is retried until you fix it, the log says what is wrong)</td>
+</tr>
+<tr>
+<td>User</td>
+<td>a hidden system user and group <code>_polarbot</code> (cannot sign in, no home), created with a free ID below 500</td>
+</tr>
+</tbody>
+</table>
+<p>Look at the service with <code>sudo launchctl print system/net.polarsystems.polarbot</code>; restart it
+with <code>sudo launchctl kickstart -k system/net.polarsystems.polarbot</code>.</p>
+<h2 id="windows">Windows</h2>
+<p>Run from an elevated PowerShell by <code>deploy\windows\install.ps1</code>. The bot runs as a <strong>Scheduled
+Task</strong>, not as a Windows Service: <code>java.exe</code> is not a service program, and a real service
+would need a third-party wrapper that PolarInstall would have to download and trust as well.
+The task starts when the computer starts, whether or not anyone is logged in.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td>the Temurin runtime, copied to <code>%ProgramFiles%\PolarSystems\jre</code> (replaced when you update)</td>
+</tr>
+<tr>
+<td>PolarBot program</td>
+<td><code>%ProgramFiles%\PolarSystems\PolarBot\polarbot.jar</code> (and <code>.prev</code>), and <code>run-polarbot.cmd</code> next to it</td>
+</tr>
+<tr>
+<td>Config</td>
+<td><code>%ProgramData%\PolarBot\config.toml</code> (kept when it exists)</td>
+</tr>
+<tr>
+<td>Bot token</td>
+<td><code>%ProgramData%\PolarBot\credentials\discord_token</code>. Only SYSTEM, Administrators and the service account (read only) can open the folder or the file; inheritance is switched off and the owner is Administrators</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>%ProgramData%\PolarBot\data</code>; backups (Administrators and SYSTEM only) in <code>%ProgramData%\PolarBot\backups</code>, the 10 newest</td>
+</tr>
+<tr>
+<td>Logs</td>
+<td><code>%ProgramData%\PolarBot\logs\polarbot.log</code></td>
+</tr>
+<tr>
+<td>Service</td>
+<td>the Scheduled Task <code>\PolarSystems\PolarBot</code>: trigger <em>At startup</em>, runs as <code>NT AUTHORITY\LOCAL SERVICE</code> (a low-privilege account), no time limit, keeps running on battery. Its action is <code>cmd.exe /d /c &quot;&quot;%ProgramFiles%\PolarSystems\PolarBot\run-polarbot.cmd&quot;&quot;</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>run-polarbot.cmd</code> sets the credentials folder, runs <code>java.exe -jar polarbot.jar --config …</code>
+with its output appended to the log, and starts the bot again 10 seconds after it exits, except
+after exit status 78 (a configuration error): fix <code>config.toml</code>, then start the task again with
+<code>Start-ScheduledTask -TaskPath '\PolarSystems\' -TaskName PolarBot</code>. (The task's own restart
+settings only cover a failed launch, so this loop is what restarts a crash.)</p>
+<p>The installer sets the owner and permissions of its folders on every run and refuses to use a
+folder or file that someone else made or changed; the messages are on
+<a href="install.html#troubleshooting">Troubleshooting</a>.</p>
+<h2 id="secrets-at-rest-how-well-is-the-token-protected">Secrets at rest: how well is the token protected?</h2>
+<p>Differently on the three systems, and not equally well:</p>
+<ul>
+<li><strong>Linux:</strong> the token is <strong>encrypted</strong> with <code>systemd-creds</code> (with the machine's key) and only
+decrypted into the service's private memory when it starts.</li>
+<li><strong>macOS and Windows:</strong> the token is stored as a <strong>file that only the service account and
+administrators can read. It is not encrypted.</strong> Anyone who can act as an administrator on
+that computer (or read its disk when it is not encrypted) can read it. This is weaker than
+Linux. Keep the disk encrypted (FileVault, BitLocker) and the administrator account
+yours alone. Using the Keychain or Windows' DPAPI would need changes to the bot and may
+come later.</li>
+</ul>
+<p>In every case the token never appears on a command line, in an environment variable of the
+installer, in a log or on screen. If you think a token has leaked, reset it in the Discord
+Developer Portal (<strong>Bot</strong>, <em>Reset Token</em>) and set the new one by running the install again with
+<code>--token-file</code>.</p>

@@ -1,0 +1,186 @@
+<!--
+title: PolarSystems: Minecraft and Stormworks server tools with Discord
+body: home
+description: Free software for Minecraft and Stormworks servers, run from Discord. Self-host every part, or use the hosted PolarBot when it opens.
+-->
+<section class="hero" aria-labelledby="hero-title">
+<div class="wrap hero-grid">
+<div class="hero-copy">
+<h1 id="hero-title">Tools for people who run their own servers.</h1>
+<p class="lede">Free software for running Minecraft and Stormworks servers on hardware you own, with Discord as the control room. Made by one person in Stockholm, running on a server in his home. Self-hosted, nothing about your players, messages or servers is sent to us, and a <a href="/polarbot/hosted">hosted PolarBot</a> is on the way.</p>
+<div class="actions">
+<a class="btn" href="/download">Install PolarBot</a>
+<a class="btn btn-quiet" href="/how-it-works">See how it fits together</a>
+</div>
+</div>
+<figure class="term" aria-labelledby="term-cap">
+<div class="term-bar" aria-hidden="true"><span class="term-dot"></span><span>ssh home-server</span></div>
+<pre><code><span class="tl tl-type t1"><span class="pr">~ $ </span><span class="cmdline">curl -fsSL {{GET_URL}}/install.sh | sh</span></span>
+<span class="tl t2"><span class="dim">checking system</span> <span class="lead">..............</span> <span class="ok">ok</span></span>
+<span class="tl t3"><span class="dim">java runtime, sha256</span> <span class="lead">.........</span> <span class="ok">ok</span></span>
+<span class="tl t4"><span class="dim">polarinstall.jar, sha256</span> <span class="lead">.....</span> <span class="ok">ok</span></span>
+<span class="tl t5"><span class="dim">Discord bot token (hidden):</span> <span class="mask">••••••••••••</span></span>
+<span class="tl t6">PolarBot is running.</span>
+<span class="tl tl-gap t7"><span class="chan"># mod-log</span></span>
+<span class="tl tl-type t8"><span class="slash">/setup</span> log_channel:#mod-log</span>
+<span class="tl tl-type t9"><span class="slash">/server start</span> game:mc1</span>
+<span class="tl tl-type t10"><span class="slash">/server status</span><span class="caret" aria-hidden="true"></span></span></code></pre>
+<figcaption id="term-cap">An illustration of a first evening: install, then a few commands in Discord.</figcaption>
+</figure>
+</div>
+<div class="ridge-wrap">
+{{RIDGES}}
+<div class="summit-layer" aria-hidden="true"><span class="summit"><svg viewBox="0 0 14 22" focusable="false"><path class="summit-pole" d="M2 1v21"/><path class="summit-flag" d="M2.5 1.5h10l-2.6 3.3 2.6 3.2h-10z"/></svg><span>59.3° N</span></span></div>
+</div>
+</section>
+
+<section class="section" aria-labelledby="parts">
+<div class="wrap">
+<div class="section-head reveal">
+<h2 id="parts">Seven parts, each with one job</h2>
+<p>Each part does one thing and runs on hardware you choose. Some are in production, two are in testing and one is still a plan. The marker next to each one says which.</p>
+<ul class="legend" aria-label="Status legend">
+<li class="status status-prod">In production</li>
+<li class="status status-test">Testing</li>
+<li class="status">Planned</li>
+</ul>
+</div>
+<ul class="parts reveal">
+<li><h3><a href="/products#polarbot">PolarBot</a></h3><p>Discord moderation bot. Scores every new and edited message for scams and spam in about a millisecond, without leaving your machine.</p><span class="status status-prod">v0.4.0</span></li>
+<li><h3><a href="/products#polarmanager">PolarManager</a></h3><p>Starts, stops and restarts your game servers as systemd units, relays chat to Discord and enforces a ban everywhere a person is linked.</p><span class="status status-prod">Linux</span></li>
+<li><h3><a href="/products#polarinstall">PolarInstall</a></h3><p>One-line installer for PolarBot and, on Linux, PolarManager. Nothing runs unless it matches its SHA-256 checksum.</p><span class="status status-prod">In production</span></li>
+<li><h3><a href="/products#polarbridge">PolarBridge</a></h3><p>Plugin or mod inside a Minecraft server or proxy. Talks to PolarManager on the same machine, over loopback only.</p><span class="status status-test">Testing</span></li>
+<li><h3><a href="/products#polarscript">PolarScript</a></h3><p>Lua addon inside a Stormworks dedicated server that lets PolarManager talk to it and control it.</p><span class="status status-test">Testing</span></li>
+<li><h3><a href="/products#polarapi">PolarAPI</a></h3><p>A shared interface across the Polar parts, so integrations stay predictable.</p><span class="status">Planned</span></li>
+<li><h3><a href="/products#sites">Websites and accounts</a></h3><p>This site and the docs. Accounts exist only to remember your theme for now; a dashboard for Discord server settings is coming.</p><span class="status status-test">Partly live</span></li>
+</ul>
+</div>
+</section>
+
+<section class="story" aria-labelledby="fit">
+<div class="wrap">
+<div class="section-head reveal">
+<h2 id="fit">Everything inside the line is yours</h2>
+<p>Discord is the only outside service. Follow a command from a Discord channel down to a running game server.</p>
+</div>
+</div>
+<div class="wrap story-grid">
+<div class="story-stage">
+<figure class="diagram">
+{{DIAGRAM}}
+<figcaption>The dashed line is the edge of your own hardware.</figcaption>
+</figure>
+</div>
+<ol class="story-steps">
+<li><span class="proto">Outside your hardware</span><h3>Discord</h3><p>Your community already lives here. Messages, slash commands and moderator clicks start in Discord, the one outside service PolarSystems talks to.</p></li>
+<li><span class="proto">Discord gateway</span><h3>PolarBot</h3><p>PolarBot holds the gateway connection for every Discord server it serves. It scores each new and edited message where it runs and answers moderation commands.</p></li>
+<li><span class="proto">WebSocket</span><h3>PolarManager</h3><p>A command such as <code>/server start game:mc1</code> travels over WebSocket to PolarManager. It starts, stops and restarts game servers as systemd units, relays chat and enforces bans everywhere a person is linked.</p></li>
+<li><span class="proto">Loopback only</span><h3>Your game servers</h3><p>PolarBridge inside Minecraft and PolarScript inside Stormworks answer PolarManager on the same machine. That port never faces the internet. Both are in testing.</p><p><a href="/how-it-works">Read the full walkthrough</a></p></li>
+</ol>
+</div>
+</section>
+
+<section class="section" aria-labelledby="bot">
+<div class="wrap split rev">
+<div>
+<h2 id="bot">PolarBot flags. Moderators decide.</h2>
+<p>Every new or edited message in the channels you choose to scan gets a score from 0 to 100. The score is worked out by the bot itself, in about a millisecond, from the message's links, its text and how the author has behaved.</p>
+<p>When a message looks like a scam, PolarBot posts a card in your log channel. A moderator presses <strong>Scam</strong>, <strong>Not scam</strong> or <strong>Undo</strong>. Confirmed scam domains go on your Discord server's block list.</p>
+<ul>
+<li>It never opens a link from a message.</li>
+<li>Flagged messages are not stored. The card in Discord is the only record.</li>
+<li>Adult-site links are a separate rule that never applies in age-restricted channels.</li>
+<li>One running copy serves any number of Discord servers.</li>
+</ul>
+<p><a href="/polarbot">Everything PolarBot does</a></p>
+</div>
+<figure class="modcard reveal" aria-label="Example of a PolarBot moderator card">
+<div class="modcard-top"><strong>Possible scam in #general</strong><span class="score"><span class="score-n">91</span><small> / 100</small></span></div>
+<dl>
+<dt>Author</dt><dd>Joined the server minutes ago</dd>
+<dt>Links</dt><dd>One, to a domain seen in scam lists</dd>
+<dt>Text</dt><dd>Free-gift wording, urgent tone</dd>
+</dl>
+<ul class="modcard-buttons" aria-label="Card buttons">
+<li><span class="danger">Scam</span></li>
+<li><span>Not scam</span></li>
+<li><span>Undo</span></li>
+</ul>
+<figcaption class="modcard-note">An illustration of a moderator card. Moderators always have the final say.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="section founder" aria-labelledby="why">
+<div class="wrap founder-grid">
+<div><h2 id="why">Why this exists</h2><p class="muted">A note from the person who builds it.</p></div>
+<figure class="letter reveal">
+<blockquote>
+<p>Hi, I&rsquo;m Filip. I&rsquo;m a student in Stockholm, and PolarSystems started as a Minecraft server for me and two friends. The tools for running it were either clumsy or wanted everything in someone else&rsquo;s cloud, so I wrote my own.</p>
+<p>Then there were more servers, then Stormworks, and Discord turned into the place we ran it all from. It still runs that way: on my own server at home, no cloud in between.</p>
+<p>If you run your own servers too, I hope it saves you a few evenings. If something breaks, tell me on <a href="https://discord.gg/JUjhp4tD4j">Discord</a> or at <a href="mailto:contact@polarsystems.net">contact@polarsystems.net</a>.</p>
+</blockquote>
+<figcaption><span class="sig">Filip Fagerström</span> founder and maintainer</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="section" aria-labelledby="data">
+<div class="wrap">
+<div class="section-head reveal">
+<h2 id="data">Your servers, your data</h2>
+<p>Self-host it and the project never sees what happens on your servers. Use the hosted PolarBot and it keeps as little as it can.</p>
+</div>
+<dl class="facts reveal">
+<div><dt>Self-hosted: nothing sent to us</dt><dd>No message, player or server data leaves your machine for the project.</dd></div>
+<div><dt>Hosted: kept short</dt><dd>The hosted PolarBot reads messages on our server to score them. Flagged messages are not stored; punishment history is kept 180 days.</dd></div>
+<div><dt>No tracking</dt><dd>No telemetry in the tools. The websites count visits without cookies or profiles.</dd></div>
+<div><dt>No account needed</dt><dd>Install it, give it a bot token, and it works. Core features need no cloud API.</dd></div>
+<div><dt>Free software</dt><dd>Licensed AGPL-3.0-or-later. Read every line on GitHub.</dd></div>
+</dl>
+</div>
+</section>
+
+<section class="section" aria-labelledby="principles">
+<div class="wrap split">
+<div>
+<h2 id="principles">What we hold to</h2>
+<dl class="facts reveal">
+<div><dt>Self-hosting stays an option</dt><dd>Hosted PolarBot is coming, but every part keeps running on your own hardware too. Self-hosted, the only outside service is Discord.</dd></div>
+<div><dt>Simple by default</dt><dd>Sane defaults, readable config files and errors that tell you what to do next.</dd></div>
+<div><dt>Stable and predictable</dt><dd>Deliberate releases and documented changes, so an update never surprises you.</dd></div>
+</dl>
+</div>
+<div>
+<h2>Where it is going</h2>
+<ol class="timeline reveal">
+<li><h3>Now</h3><p>Stability, polish and documentation.</p></li>
+<li><h3>Next</h3><p>More platforms: ARM builds and containers.</p></li>
+<li><h3>Later</h3><p>Plugin and scripting support.</p></li>
+</ol>
+</div>
+</div>
+</section>
+
+<section class="closing" aria-labelledby="start">
+<div class="wrap split">
+<div>
+<h2 id="start">Start with PolarBot</h2>
+<p class="muted">Create a Discord application, copy its bot token, then run the installer. It checks your system and verifies every download before anything runs.</p>
+<div class="actions">
+<a class="btn" href="/download">Install guide</a>
+<a class="btn btn-quiet" href="https://discord.gg/JUjhp4tD4j">Ask on Discord</a>
+</div>
+</div>
+<div>
+<figure class="cmd">
+<figcaption>macOS and Linux</figcaption>
+<pre><code>curl -fsSL {{GET_URL}}/install.sh | sh</code></pre>
+</figure>
+<figure class="cmd ps">
+<figcaption>Windows, in PowerShell as Administrator</figcaption>
+<pre><code>[Net.ServicePointManager]::SecurityProtocol='Tls12'; irm {{GET_URL}}/install.ps1 | iex</code></pre>
+</figure>
+</div>
+</div>
+</section>

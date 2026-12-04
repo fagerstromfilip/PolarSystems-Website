@@ -1,0 +1,321 @@
+<!--
+title: How PolarBot works: architecture and data flow
+description: PolarBot's architecture: what runs, what talks to what, where data goes, and how it stays within Discord's rate limits while it scans.
+-->
+<h1 id="how-polarbot-works">How PolarBot works</h1>
+<p>This page explains PolarBot's architecture: what runs, what talks to what, where data goes,
+and how load is kept under Discord's limits. The scanner and the security model have their own
+pages: <a href="how-it-works/scanner.html">The scanner</a> and <a href="how-it-works/security-model.html">Security model</a>.
+Exact names, values and files are in the <a href="reference/index.html">Reference</a>.</p>
+<h2 id="the-process">The process</h2>
+<p>PolarBot is one jar (<code>polarbot.jar</code>, written in Kotlin) running on Java as one systemd service. At startup it:</p>
+<ol>
+<li>reads the <a href="reference/configuration.html">config file</a> (unknown or secret-looking keys stop it
+here, exit status 1);</li>
+<li>reads the <code>discord_token</code> <a href="reference/credentials.html">credential</a> and opens the SQLite
+<a href="reference/database.html">database</a>, running any new migrations;</li>
+<li>asks Discord who it is (application and bot user), which also proves the token works;</li>
+<li>loads the cached threat lists and adult-site lists from the data directory (an empty list if
+there is no cache yet);</li>
+<li>loads the two OAuth credentials if both are present (otherwise command visibility and the
+web server stay off);</li>
+<li>connects to the Discord gateway (one connection) and starts the
+background jobs.</li>
+</ol>
+<p>After the <strong>first</strong> <code>Ready</code> from the gateway (Discord accepted the token and the intents) it
+registers the slash commands (globally, or in <code>discord.dev_guild_id</code> only), queues a command
+visibility sync for every authorized server, and posts the one-time &quot;PolarBot updated to
+vX.Y.Z&quot; notice if this version has not been announced yet. Doing this only after <code>Ready</code> means
+a start that Discord refuses never touches the registered commands.</p>
+<p>On SIGTERM (<code>systemctl stop</code>) or Ctrl-C it closes the gateway connections and gives running
+handlers and jobs at most 10 seconds to finish.</p>
+<h2 id="architecture">Architecture</h2>
+<pre><code class="language-text">                    Discord gateway (one websocket)
+                                   | events
+                                   v
++---------------------------- gateway thread ---------------------------+
+| 1. is this event logged? (cheap, never waits)          |
+| 2. cache.update          (guilds, channels, roles, members, the last |
+|                           200 messages per channel)                  |
+| 3. hand the event to a handler on its own pool          |
++--------+-----------------------+--------------------------+----------+
+         | interactions          | messages, deletes        | other logged events
+         | (up to 64 at once)    | (scans: up to 64)        |
+         v                       v                          v
+  command dispatcher      scanner pipeline            event logger --&gt; log dispatcher
+  card buttons            server/role/channel                        (per-server queue,
+  /help autocomplete      deletes                                     batched posts)
+         |                       |
+         v                       v
+  Discord HTTP API        scanner -&gt; actions -&gt; card queue --&gt; log channel
+         |                       |
+         +------------&gt; SQLite database &lt;------------ background jobs
+                                                      (list updater, sweeps, purges)
+
+  OAuth callback web server (127.0.0.1:8787, behind nginx) --&gt; database, visibility sync
+</code></pre>
+<h3 id="gateway-and-handlers">Gateway and handlers</h3>
+<p>PolarBot uses JDA, the Java Discord library, which keeps one websocket connection to Discord.
+The gateway thread only receives events, updates the in-memory cache and hands work to
+handlers on separate pools: it never waits on a handler, because it also drives the gateway
+heartbeat. There are separate pools, so one kind of load cannot starve another:</p>
+<table>
+<thead>
+<tr>
+<th>Pool</th>
+<th>Size</th>
+<th>Gets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Interactions</td>
+<td>up to 64 at once</td>
+<td>Slash commands, message commands, card buttons, autocomplete</td>
+</tr>
+<tr>
+<td>Scanner</td>
+<td>up to 64 at once</td>
+<td>New and edited messages (the scanner)</td>
+</tr>
+<tr>
+<td>Log events</td>
+<td>queued per server</td>
+<td>Every other event a server logs; see the log dispatcher below</td>
+</tr>
+</tbody>
+</table>
+<p>If Discord closes the connection with a code that allows reconnecting, the library reconnects by
+itself. A fatal close code (for example <strong>4014</strong>: privileged intents not enabled, or <strong>4004</strong>:
+bad token) stops the bot with exit status <strong>78</strong>, which the systemd unit does not restart
+(see <a href="reference/cli.html#exit-codes">exit codes</a>).</p>
+<h3 id="the-cache">The cache</h3>
+<p>The in-memory cache holds the servers, channels, roles, members and users the bot can see, and
+the last 200 messages of each channel. It is used for permission and hierarchy checks and for
+the before/after of edits and deletes in the log. Presences are not cached. Memory grows with
+the size of the servers, not with time.</p>
+<h3 id="handlers">Handlers</h3>
+<ul>
+<li><strong>Interactions</strong> go to the command dispatcher. In a server it first <em>defers</em> the reply
+(Discord drops interactions not answered within 3 seconds), loads the server's settings, runs
+the matching command and fills in the deferred reply. Replies are ephemeral (only the caller
+sees them) and never ping anyone. In a DM only <code>/help</code>, <code>/about</code> and <code>/privacy</code> run.</li>
+<li><strong>Messages</strong> (new and edited) go to the <a href="how-it-works/scanner.html">scanner</a>. An update that
+did not change the text (a link preview, a pin) is ignored.</li>
+<li><strong>Bot removed from a server</strong> (a <code>GUILD_DELETE</code> that is not an outage): every row of that
+server is deleted from the database and its caches are dropped.</li>
+<li><strong>Log channel deleted:</strong> the server's log channel setting is cleared.</li>
+<li><strong>Role deleted:</strong> if it had a <code>/perms</code> level, the mapping is removed and command visibility
+is synced again.</li>
+</ul>
+<h3 id="permission-levels">Permission levels</h3>
+<p>PolarBot has its own four levels, checked by the bot on every command and button press,
+whatever Discord shows:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Who</th>
+<th>Can use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>User</strong></td>
+<td>Everyone</td>
+<td><code>/help</code>, <code>/about</code>, <code>/privacy</code></td>
+</tr>
+<tr>
+<td><strong>Moderator</strong></td>
+<td>Roles given Moderator with <code>/perms set</code></td>
+<td>Moderation commands, <code>/lookup</code>, <code>/scanner analyze</code>, <em>Analyze with PolarBot</em>, card buttons. The scanner skips Moderators and above.</td>
+</tr>
+<tr>
+<td><strong>Admin</strong></td>
+<td>Roles given Admin</td>
+<td>Also <code>/setup</code>, <code>/config</code>, the <code>/scanner</code> settings, <code>/perms list</code></td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>The server owner and every member with Discord's <em>Administrator</em> permission</td>
+<td>Also <code>/perms set</code>, <code>/perms remove</code>, <code>/perms authorize</code></td>
+</tr>
+</tbody>
+</table>
+<p>A member gets the highest level of their roles. The exact level of every command and
+subcommand is in <a href="reference/commands.html">Commands</a>. Moderators can only act on members below
+them both in Discord's role order and in PolarBot's levels (the server owner may act on
+anyone), and PolarBot's own role must be above the target's.</p>
+<h3 id="command-visibility">Command visibility</h3>
+<p>Every command except <code>/about</code>, <code>/help</code> and <code>/privacy</code> is registered with
+<code>default_member_permissions = 0</code>, so Discord shows it only to Administrators. After an Owner
+runs <code>/perms authorize</code> and approves the OAuth link, PolarBot stores an encrypted refresh token
+for that server and keeps Discord's per-command permission overrides in sync with <code>/perms</code>:
+each role sees exactly the commands its level allows. A sync runs after every <code>/perms</code> change
+and role deletion and at startup, at most once per 10 seconds per server and two servers at a
+time, retried three times (after 10, 20 and 40 s) on failure. If the authorization is revoked,
+PolarBot deletes it and the next <code>/perms</code> reply asks for <code>/perms authorize</code> again; Discord keeps
+the last overrides, and the bot's own level check applies either way. See
+<a href="how-it-works/security-model.html#oauth-command-visibility">the security model</a> for the OAuth details.</p>
+<h3 id="the-web-server">The web server</h3>
+<p>Only when both OAuth credentials are present, PolarBot serves exactly two routes on
+<code>[web] bind</code> (default <code>127.0.0.1:8787</code>):</p>
+<ul>
+<li><code>GET /oauth/callback?code&amp;state</code>: the end of <code>/perms authorize</code>;</li>
+<li><code>GET /healthz</code>: answers <code>ok</code>.</li>
+</ul>
+<p>Everything else is a 404. Every response has a 10 s deadline and strict security headers.
+nginx terminates TLS in front of it (<a href="install-web.html">Install: OAuth and nginx</a>). If the web
+server cannot bind, the bot keeps running without it.</p>
+<h3 id="background-jobs">Background jobs</h3>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Every</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List updater (one for threat lists, one for adult lists)</td>
+<td><code>scanner.refresh_hours</code> (24 h) per list; a failed download is retried after 1 h</td>
+<td>Downloads each list (https only, size cap, 60 s timeout), keeps it only if it parses to at least one domain, writes the cache file atomically and swaps the in-memory index without blocking the scanner</td>
+</tr>
+<tr>
+<td>Scanner sweep</td>
+<td>1 min</td>
+<td>Drops expired behaviour-tracker and cache entries</td>
+</tr>
+<tr>
+<td>Purge</td>
+<td>1 h (the first right at startup)</td>
+<td>Deletes punishment history and moderator notes older than 180 days and scanner counters and raid events older than 30 days</td>
+</tr>
+<tr>
+<td>Weekly report</td>
+<td>Checked hourly and at Monday 09:00 UTC (first check 30 s after start)</td>
+<td>Posts last week's counts in each server's log channel, once per server and week (see <a href="configure.html#weekly-report">Configure</a>)</td>
+</tr>
+<tr>
+<td>Card and log queues</td>
+<td>Per server, while there is work</td>
+<td>Post cards and log batches (below)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="data-flows">Data flows</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Comes from</th>
+<th>Goes to</th>
+<th>Stored?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Message text</td>
+<td>Gateway <code>MESSAGE_CREATE</code> / <code>MESSAGE_UPDATE</code></td>
+<td>Scanner (memory); the card, if flagged</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Flag decision</td>
+<td>Scanner</td>
+<td>Discord (delete, timeout, kick, ban, with an audit-log reason); the card; counters</td>
+<td>Punishments in <code>mod_actions</code> (180 days); daily counters</td>
+</tr>
+<tr>
+<td>Moderator verdict (card button)</td>
+<td>Discord interaction</td>
+<td>The card is updated; risky domains go on the block list; an anonymized training example</td>
+<td><code>scan_domains</code>, <code>training_examples</code></td>
+</tr>
+<tr>
+<td>Moderation command</td>
+<td>Discord interaction</td>
+<td>Discord API; log channel</td>
+<td><code>mod_actions</code> / <code>warnings</code> (180 days)</td>
+</tr>
+<tr>
+<td>Logged events</td>
+<td>Gateway</td>
+<td>Log channel, batched</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Member joins</td>
+<td>Gateway <code>GUILD_MEMBER_ADD</code></td>
+<td>Raid detector (memory: join times and account ages, at most 100 per server); an alert card, if a wave is detected</td>
+<td>Raid mode and detected waves (counts only)</td>
+</tr>
+<tr>
+<td>Image for <code>/check</code> or <code>/scanner analyze</code></td>
+<td>Discord's CDN</td>
+<td><code>tesseract</code> (a child process); the text goes to the scanner</td>
+<td>No</td>
+</tr>
+<tr>
+<td>OAuth grant</td>
+<td>Discord, through nginx, to the web server</td>
+<td>Encrypted refresh token</td>
+<td><code>guild_oauth</code></td>
+</tr>
+<tr>
+<td>Domain lists</td>
+<td>The configured https URLs</td>
+<td>Cache files and in-memory index</td>
+<td>Cache files in the data directory</td>
+</tr>
+</tbody>
+</table>
+<p>Everything that is stored, and for how long, is in <a href="../privacy.html">Privacy and data</a> and
+<a href="reference/database.html">Database</a>.</p>
+<h2 id="rate-limiting-and-batching">Rate limiting and batching</h2>
+<p>PolarBot never posts to Discord from inside an event handler, where a burst could pile up:</p>
+<ul>
+<li><strong>Log events</strong> go into a per-server queue of at most 500 events (the oldest are dropped when
+it is full, and the next post says how many). One worker per active server posts every 2
+seconds, or as soon as 10 embeds are waiting, packing them into as few messages as fit
+Discord's limits, at most one post per 1.5 seconds. Events in the log channel itself and the
+bot's own actions are dropped. An idle worker exits after 5 minutes.</li>
+<li><strong>Mod cards</strong> go into a per-server queue of at most 50 cards, posted at most once per second.
+A delete-only card waits 3 seconds; further delete-only flags of the same author within 10
+seconds are merged into it (&quot;and N more messages&quot;), so a spam wave becomes one card.
+Punishment cards go out at once.</li>
+<li><strong>Repeat offenders:</strong> within 2 minutes of a punishment, further flags of the same member only
+delete the message: one ping per incident.</li>
+<li><strong>Update notices</strong> go out one server at a time, 1.5 seconds apart, starting 30 seconds after
+the first <code>Ready</code>.</li>
+<li>On top of that, every Discord request goes through twilight's rate limiter, which waits out
+Discord's 429 responses.</li>
+</ul>
+<h2 id="caches-and-freshness">Caches and freshness</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>How fresh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A server's scanner settings and lists</td>
+<td>Updated at once by <code>/scanner</code>; otherwise at most 60 s old</td>
+</tr>
+<tr>
+<td>A server's log level and log channel</td>
+<td>Updated at once by <code>/config</code> and <code>/setup</code>; otherwise at most 60 s old</td>
+</tr>
+<tr>
+<td>A member's punishment count (a scanner signal)</td>
+<td>At most 5 minutes old; updated at once after a scanner punishment</td>
+</tr>
+<tr>
+<td>Domain lists</td>
+<td>Every <code>refresh_hours</code></td>
+</tr>
+</tbody>
+</table>

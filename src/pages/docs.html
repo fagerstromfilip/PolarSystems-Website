@@ -1,0 +1,357 @@
+<!--
+title: Reference: PolarBot commands, config and setup — PolarSystems
+body: docs-page
+description: One-page PolarSystems reference: requirements, install, PolarBot permission levels and commands, /server, log levels, config and files.
+-->
+<div class="docs-shell">
+<aside class="docs-side">
+<div class="toc">
+<input class="toc-toggle" type="checkbox" id="toc-toggle" aria-label="Show contents">
+<label class="toc-button" for="toc-toggle" aria-hidden="true">Contents</label>
+<nav aria-label="Reference contents">
+<p class="toc-group">Getting started</p>
+<ol>
+<li><a href="#overview">Overview</a>
+<ol><li><a href="#status">Status of each part</a></li><li><a href="#conventions">Conventions</a></li></ol></li>
+<li><a href="#requirements">Requirements</a></li>
+<li><a href="#install">Install</a>
+<ol><li><a href="#install-unix">macOS and Linux</a></li><li><a href="#install-windows">Windows</a></li><li><a href="#install-plan">Read first, or plan only</a></li><li><a href="#install-verify">Verify checksums</a></li><li><a href="#install-manual">Manual install</a></li></ol></li>
+<li><a href="#first-steps">First steps</a>
+<ol><li><a href="#discord-app">Create the Discord application</a></li><li><a href="#token">Copy the bot token</a></li><li><a href="#invite">Invite the bot</a></li><li><a href="#log-channel">Set the log channel</a></li><li><a href="#scanned">Choose scanned channels</a></li></ol></li>
+</ol>
+<p class="toc-group">PolarBot</p>
+<ol>
+<li><a href="#scanning">Scanning and cards</a></li>
+<li><a href="#perms">Permission levels</a></li>
+<li><a href="#moderation">Moderation commands</a></li>
+<li><a href="#general-commands">General commands</a></li>
+<li><a href="#log-levels">Log levels 0–10</a></li>
+<li><a href="#raid-mode">Raid mode</a></li>
+<li><a href="#data">Data and retention</a></li>
+</ol>
+<p class="toc-group">PolarManager</p>
+<ol>
+<li><a href="#server">/server subcommands</a></li>
+<li><a href="#integrations">Game integrations</a></li>
+<li><a href="#tuning">Tuning</a></li>
+</ol>
+<p class="toc-group">Operations</p>
+<ol>
+<li><a href="#config">Configuration</a>
+<ol><li><a href="#credentials">Credentials</a></li></ol></li>
+<li><a href="#files">Files and locations</a></li>
+<li><a href="#exit-codes">Exit codes</a></li>
+<li><a href="#updates">Updates and backups</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li class="soon"><a href="#testing">Testing builds</a></li>
+</ol>
+</nav>
+</div>
+</aside>
+<div class="docs-main">
+<article class="doc-body">
+<h1>Reference</h1>
+<p class="lede">Everything you need to install and run PolarSystems, on one page. For the manual install guide and the full config reference, use the <a href="{{DOCS_URL}}/">docs site</a>.</p>
+
+<h2 id="overview">Overview</h2>
+<p>PolarSystems is a set of free tools (AGPL-3.0-or-later) for Minecraft and Stormworks servers, controlled from Discord. Everything can run on hardware you own, and a hosted PolarBot is coming. Self-hosted, no message, player or server data is sent to the project, the tools have no telemetry, no account is needed and core features need no cloud API. The only outside service is Discord.</p>
+<p>The parts and how they connect:</p>
+<pre><code>Discord              outside your hardware
+  ⇅ Discord gateway
+PolarBot             Discord moderation
+  ⇅ WebSocket
+PolarManager         game servers as systemd units
+  ⇅ loopback
+PolarBridge          inside Minecraft
+PolarScript          inside Stormworks</code></pre>
+<p>See <a href="/how-it-works">how it works</a> for the full walkthrough.</p>
+
+<h3 id="status">Status of each part</h3>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Part</th><th scope="col">Job</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<tr><td>PolarBot</td><td>Discord moderation: scam and spam scoring, moderation commands</td><td>In production, v0.4.0</td></tr>
+<tr><td>PolarManager</td><td>Runs game servers as systemd units, chat relay, linked punishments</td><td>In production (Linux)</td></tr>
+<tr><td>PolarInstall</td><td>One-line installer for PolarBot and, on Linux, PolarManager</td><td>In production</td></tr>
+<tr><td>PolarBridge</td><td>Plugin/mod in a Minecraft server or proxy, loopback to PolarManager</td><td>Testing</td></tr>
+<tr><td>PolarScript</td><td>Lua addon in a Stormworks dedicated server</td><td>Testing</td></tr>
+<tr><td>PolarAPI</td><td>Shared interface across the Polar parts</td><td>Planned</td></tr>
+<tr><td>Websites and accounts</td><td>This site, the docs site; accounts hold the theme cookie only</td><td>Live; accounts and dashboard coming</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="conventions">Conventions</h3>
+<ul>
+<li><code>/command</code> is a Discord slash command. Discord's command picker shows the exact options for each one.</li>
+<li><code>$</code> is a shell prompt on macOS or Linux; <code>PS&gt;</code> is PowerShell on Windows.</li>
+<li>Items marked <span class="tag tag-test">testing</span> are in testing builds and not released. Items marked <span class="tag tag-plan">planned</span> do not exist yet.</li>
+</ul>
+
+<h2 id="requirements">Requirements</h2>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Item</th><th scope="col">Requirement</th></tr></thead>
+<tbody>
+<tr><td>Operating system</td><td>Windows 10 or 11 (64-bit), macOS, or Linux with systemd 250+</td></tr>
+<tr><td>PolarManager</td><td>Linux with systemd 250 or newer</td></tr>
+<tr><td>Java</td><td>21 or newer. PolarInstall downloads a pinned runtime for you.</td></tr>
+<tr><td>Memory</td><td>About 200–400 MB of RAM for PolarBot</td></tr>
+<tr><td>Discord</td><td>A Discord application with a bot user and its token</td></tr>
+<tr><td>Architecture</td><td>64-bit x86. ARM builds are in progress.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Check what you have:</p>
+<pre><code>$ java -version
+$ systemctl --version</code></pre>
+
+<h2 id="install">Install</h2>
+<p>PolarInstall checks the system, downloads a pinned Java runtime and <code>polarinstall.jar</code>, verifies each against its SHA-256 checksum and runs it. Nothing runs that does not match its checksum. It installs PolarBot, and on Linux PolarManager too. <strong>Back up your server data first.</strong> Have your bot token ready (see <a href="#token">copy the bot token</a>); it is asked for in a hidden prompt.</p>
+
+<h3 id="install-unix">macOS and Linux</h3>
+<pre><code>$ curl -fsSL {{GET_URL}}/install.sh | sh</code></pre>
+
+<h3 id="install-windows">Windows</h3>
+<p>Open PowerShell as Administrator:</p>
+<pre><code>PS&gt; [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm {{GET_URL}}/install.ps1 | iex</code></pre>
+<p>The first part enables TLS 1.2 for the download on older PowerShell versions.</p>
+
+<h3 id="install-plan">Read first, or plan only</h3>
+<p>Download the script, read it, then run it:</p>
+<pre><code>$ curl -fsSLO {{GET_URL}}/install.sh
+$ less install.sh
+$ sh install.sh</code></pre>
+<p><code>--plan</code> prints the exact commands the installer would run, without changing anything:</p>
+<pre><code>$ sh install.sh --plan</code></pre>
+
+<h3 id="install-verify">Verify checksums</h3>
+<p>Release files are listed with their SHA-256 sums in SHA256SUMS. To verify by hand, download it with the release files:</p>
+<pre><code>$ sha256sum --check --ignore-missing SHA256SUMS        # Linux
+$ shasum -a 256 -c --ignore-missing SHA256SUMS         # macOS
+PS&gt; Get-FileHash .\install.ps1 -Algorithm SHA256       # Windows: compare by eye</code></pre>
+<p>Releases are also published on <a href="https://github.com/fagerstromfilip/PolarSystems/releases">GitHub releases</a>.</p>
+
+<h3 id="install-manual">Manual install</h3>
+<p>If you prefer to do every step yourself, the docs site has a manual install guide and a list of everything PolarInstall touches: <a href="{{DOCS_URL}}/">docs site</a>.</p>
+
+<h2 id="first-steps">First steps</h2>
+<h3 id="discord-app">Create the Discord application</h3>
+<ol>
+<li>Open the Discord developer portal and create a new application. Name it what your members should see, for example your community's name.</li>
+<li>Add a bot user to the application.</li>
+</ol>
+<h3 id="token">Copy the bot token</h3>
+<p>Under <strong>Bot</strong>, enable the privileged gateway intents <strong>Server Members</strong>, <strong>Presence</strong> and <strong>Message Content</strong>; without them PolarBot exits with status 78. Then use <strong>Reset Token</strong> and copy the token. PolarInstall asks for it in a hidden prompt, so it is never shown on screen or written to logs. Treat it like a password: anyone with the token can act as your bot. If it leaks, reset it in the portal and update the credential.</p>
+<h3 id="invite">Invite the bot</h3>
+<p>Use the developer portal's OAuth2 URL generator to invite the bot to your Discord server, with permission to read and send messages in the channels it should scan and the moderation permissions needed for the commands you plan to use (ban, kick, timeout, managing the block list).</p>
+<h3 id="log-channel">Set the log channel</h3>
+<p>Choose a channel only moderators can see. PolarBot posts moderator cards and logs there.</p>
+<pre><code>/setup log_channel:#mod-log</code></pre>
+<h3 id="scanned">Choose scanned channels</h3>
+<p>PolarBot scores messages only in the channels you scan. Start with the public channels where scams appear, such as general chat. Age-restricted channels can be scanned too; the adult-site link rule never applies there.</p>
+
+<h2 id="scanning">Scanning and cards</h2>
+<ul>
+<li>Every new <em>and edited</em> message in a scanned channel gets a score from 0 to 100.</li>
+<li>The score is computed locally in about a millisecond from the message's links, its text and the author's behaviour.</li>
+<li>Adult-site links are a separate rule. It never applies in age-restricted channels.</li>
+<li>PolarBot never fetches a link from a message. It talks only to Discord and to public domain lists.</li>
+</ul>
+<p>When a message looks like a scam, PolarBot posts a card in the log channel:</p>
+<dl class="ref">
+<dt>Scam</dt><dd>Confirms the flag. The scam domain goes on the Discord server's block list.</dd>
+<dt>Not scam</dt><dd>Clears the flag.</dd>
+<dt>Undo</dt><dd>Reverses the decision.</dd>
+</dl>
+<p>Moderators always have the final say. The card is the only record of a flagged message; the message itself is not stored.</p>
+
+<h2 id="perms">Permission levels</h2>
+<p>PolarBot has four levels of its own, checked by the bot on every command and button press, whatever Discord shows. A member gets the highest level of their roles.</p>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Level</th><th scope="col">Who</th><th scope="col">Can use</th></tr></thead>
+<tbody>
+<tr><td>User</td><td>Everyone</td><td><code>/help</code>, <code>/about</code>, <code>/privacy</code> and the open commands</td></tr>
+<tr><td>Moderator</td><td>Roles given Moderator with <code>/perms set</code></td><td>Moderation commands, <code>/lookup</code>, card buttons. The scanner skips Moderators and above.</td></tr>
+<tr><td>Admin</td><td>Roles given Admin</td><td>Also <code>/setup</code>, <code>/config</code>, scanner settings, <code>/perms list</code></td></tr>
+<tr><td>Owner</td><td>The server owner and members with Discord's Administrator permission</td><td>Also <code>/perms set</code>, <code>/perms remove</code>, <code>/perms authorize</code></td></tr>
+</tbody>
+</table>
+</div>
+<pre><code>/perms set role:@Moderators level:mod
+/perms list</code></pre>
+<p>Moderators can only act on members below them in both Discord's role order and PolarBot's levels, and PolarBot's own role must be above the target's. Until an Owner runs <code>/perms authorize</code>, Discord shows most commands to Administrators only. Details: <a href="{{DOCS_URL}}/polarbot/how-it-works.html#permission-levels">Permission levels</a>.</p>
+
+<h2 id="moderation">Moderation commands</h2>
+<p>All need at least the Moderator level and work in servers only. Bans, kicks, timeouts and warnings are posted in the log channel and kept for 180 days.</p>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Command</th><th scope="col">Example</th><th scope="col">Effect</th></tr></thead>
+<tbody>
+<tr><td><code>/ban</code></td><td><code>/ban user:@Spammer reason:…</code></td><td>Bans the user; works for non-members by user ID.</td></tr>
+<tr><td><code>/unban</code></td><td><code>/unban user:123456789012345678</code></td><td>Lifts a ban.</td></tr>
+<tr><td><code>/kick</code></td><td><code>/kick user:@Troll reason:…</code></td><td>Removes the member; they can rejoin with an invite.</td></tr>
+<tr><td><code>/timeout</code></td><td><code>/timeout user:@Spammer duration:1h</code></td><td>Member can read but not chat or talk. End early with <code>/untimeout</code>.</td></tr>
+<tr><td><code>/warn</code></td><td><code>/warn user:@Member reason:…</code></td><td>Records a warning. List with <code>/warnings</code>.</td></tr>
+<tr><td><code>/modlog</code></td><td><code>/modlog user:@Member</code></td><td>The 10 latest moderation actions.</td></tr>
+<tr><td><code>/lookup</code></td><td><code>/lookup user:@Member</code></td><td>History, notes, account age and a risk band. Only you see it.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Every command, option and limit: <a href="{{DOCS_URL}}/polarbot/reference/commands.html">Commands reference</a>. Features listed under <a href="#testing">testing builds</a> are not in the 0.4.0 release.</p>
+
+<h2 id="general-commands">General commands</h2>
+<p>These also work in direct messages with the bot.</p>
+<dl class="ref">
+<dt>/help</dt><dd>Lists the commands you can use.</dd>
+<dt>/about</dt><dd>Shows the version and project information. Include it in bug reports.</dd>
+<dt>/privacy</dt><dd>Explains what PolarBot stores and for how long.</dd>
+<dt>/privacy my-data</dt><dd>Shows a member the data PolarBot holds about them.</dd>
+</dl>
+
+<h2 id="log-levels">Log levels 0–10</h2>
+<p>Each Discord server chooses with <code>/config log-level</code> how much PolarBot posts in its log channel. Each level includes everything below it. The default is 2. Nothing logged is stored: events are batched (up to 10 embeds about every 2 seconds per server) and posted to the log channel only.</p>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Level</th><th scope="col">Adds</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Nothing is logged.</td></tr>
+<tr><td>1</td><td>Scanner punishments: deletes, timeouts, kicks, bans and hacked accounts.</td></tr>
+<tr><td>2</td><td>Moderation done through PolarBot. (default)</td></tr>
+<tr><td>3</td><td>Every message the scanner flags.</td></tr>
+<tr><td>4</td><td>Discord's own moderation: bans, unbans, timeouts, kicks and AutoMod.</td></tr>
+<tr><td>5</td><td>Members joining and leaving; invites created, deleted and used.</td></tr>
+<tr><td>6</td><td>Deleted and edited messages, with text before and after when known.</td></tr>
+<tr><td>7</td><td>Changes to roles, channels, the server, emojis, stickers and webhooks.</td></tr>
+<tr><td>8</td><td>Nickname, avatar, username and role changes, and voice activity.</td></tr>
+<tr><td>9</td><td>Reactions, threads, pins and every scan score with its reasons.</td></tr>
+<tr><td>10</td><td>Every message, presence, typing, command and other gateway event.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Source: <a href="{{DOCS_URL}}/polarbot/reference/log-levels.html">Log levels reference</a>.</p>
+
+<h2 id="raid-mode">Raid mode <span class="tag tag-test">testing</span></h2>
+<p><code>/raid</code> locks the server when many members join at once. It belongs to the 0.5.0 testing build and is not in the 0.4.0 release; behaviour may change. See <a href="{{DOCS_URL}}/polarbot/reference/commands.html#raid">/raid</a>.</p>
+
+<h2 id="data">Data and retention</h2>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Data</th><th scope="col">Kept</th><th scope="col">Where</th></tr></thead>
+<tbody>
+<tr><td>Flagged messages</td><td>Not stored. The Discord card is the only record.</td><td>Discord</td></tr>
+<tr><td>Punishment history</td><td>180 days</td><td>Your machine</td></tr>
+<tr><td>Bot token and settings</td><td>Until you remove them</td><td>Your machine</td></tr>
+<tr><td>Anything sent to the project</td><td>Self-hosted: nothing is sent. Hosted: messages are scored on our server and not stored.</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Members can see what is held about them with <code>/privacy my-data</code>. As the operator you are responsible for your own installation; see the <a href="/privacy">privacy policy</a>.</p>
+
+<h2 id="server">/server subcommands</h2>
+<p>PolarManager runs each game server as a systemd unit. You drive it from Discord through PolarBot:</p>
+<dl class="ref">
+<dt>/setup log_channel:#mod-log</dt><dd>Sets the moderator log channel.</dd>
+<dt>/server setup</dt><dd>Sets up a game server for PolarManager to manage.</dd>
+<dt>/server start game:mc1</dt><dd>Starts the server named <code>mc1</code>.</dd>
+<dt>/server stop game:mc1</dt><dd>Stops it.</dd>
+<dt>/server restart game:mc1</dt><dd>Restarts it.</dd>
+<dt>/server status</dt><dd>Shows whether each managed server is running.</dd>
+</dl>
+<p>Because every server is a normal systemd unit, the usual tools work alongside PolarManager:</p>
+<pre><code>$ systemctl status &lt;unit&gt;
+$ journalctl -u &lt;unit&gt; -f</code></pre>
+<p>Pairing PolarManager with PolarBot through a one-time code is <span class="tag tag-plan">planned</span>, not in the tools yet.</p>
+
+<h2 id="integrations">Game integrations</h2>
+<dl class="ref">
+<dt>PolarBridge <span class="tag tag-test">testing</span></dt><dd>Plugin or mod inside a Minecraft server or proxy. Talks to PolarManager on the same machine over loopback only. Carries chat relay and linked moderation into the game.</dd>
+<dt>PolarScript <span class="tag tag-test">testing</span></dt><dd>Lua addon inside a Stormworks dedicated server that lets PolarManager talk to and control it.</dd>
+</dl>
+<div class="note note-warn"><p>Never expose the loopback port PolarBridge and PolarScript use. Keep it closed in your firewall and bound to the local machine.</p></div>
+
+<h2 id="tuning">Tuning</h2>
+<p>PolarManager's configuration has settings for how each game server runs as a systemd unit, how chat relay maps game servers to Discord channels and how linked punishments are applied. Defaults are chosen to be safe; change one thing at a time and restart the affected unit.</p>
+<ul>
+<li>Leave headroom: PolarBot needs about 200–400 MB of RAM on top of your game servers.</li>
+<li>Keep log levels as low as your moderators need; level 10 on a busy server produces a lot of batched posts.</li>
+<li>Scan the channels where scams appear rather than every channel.</li>
+</ul>
+<p>Exact key names and allowed values: see the config reference on the <a href="{{DOCS_URL}}/">docs site</a>.</p>
+
+<h2 id="config">Configuration</h2>
+<p>PolarBot reads one TOML file: <code>--config &lt;path&gt;</code>, or <code>/etc/polarbot/config.toml</code> by default. Every section and key is optional, and unknown keys are rejected at startup so typos are caught. Sections include <code>[discord]</code>, <code>[database]</code>, <code>[log]</code> (process logging to the journal, not the Discord log level) and <code>[scanner]</code>. Per-server settings such as the log channel and log level are set in Discord with <code>/setup</code> and <code>/config</code>. Every key: <a href="{{DOCS_URL}}/polarbot/reference/configuration.html">Configuration file</a>.</p>
+<h3 id="credentials">Credentials</h3>
+<ul>
+<li>Secrets never go in the config file. A key named <code>token</code>, <code>secret</code>, <code>password</code> or <code>api_key</code> makes the bot refuse to start.</li>
+<li>On Linux, secrets are systemd credentials encrypted with the host key (<code>systemd-creds encrypt</code>), stored with mode 0600 and decrypted only while the service runs.</li>
+<li><code>discord_token</code> is required; the installer asks for it with hidden input and it is never logged. <code>discord_client_secret</code> and <code>oauth_key</code> are optional and enable command visibility.</li>
+</ul>
+<p>Details: <a href="{{DOCS_URL}}/polarbot/reference/credentials.html">Credentials</a>.</p>
+
+<h2 id="files">Files and locations</h2>
+<p>A Linux installation keeps everything here; logs go to the journal and flagged messages are never stored.</p>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Path</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><td><code>/opt/polarbot/polarbot.jar</code></td><td>The installed program; <code>.prev</code> keeps the previous one for a rollback.</td></tr>
+<tr><td><code>/etc/polarbot/config.toml</code></td><td>The config file.</td></tr>
+<tr><td><code>/etc/polarbot/*.cred</code></td><td>Encrypted credentials (mode 0600).</td></tr>
+<tr><td><code>/etc/systemd/system/polarbot.service</code></td><td>The systemd unit.</td></tr>
+<tr><td><code>/var/lib/polarbot/</code></td><td>Data directory (mode 0700): the SQLite database <code>polarbot.db</code> and cached threat lists.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Full list: <a href="{{DOCS_URL}}/polarbot/reference/files.html">Files and directories</a>, and what PolarInstall changes: <a href="{{DOCS_URL}}/polarinstall/changes.html">What it changes on your system</a>.</p>
+
+<h2 id="exit-codes">Exit codes</h2>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Status</th><th scope="col">Meaning</th><th scope="col">systemd</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Stopped normally (SIGTERM or Ctrl-C).</td><td>Not restarted.</td></tr>
+<tr><td>1</td><td>Fatal error: invalid config, missing <code>discord_token</code>, database error, token rejected, or every gateway connection ended.</td><td>Restarted after 5 s, at most 5 times in 10 minutes.</td></tr>
+<tr><td>2</td><td>Bad command line.</td><td>Restarted like 1; fix the unit's <code>ExecStart</code>.</td></tr>
+<tr><td>78</td><td>A configuration problem a restart cannot fix, such as privileged intents not enabled (4014) or a bad token (4004).</td><td>Not restarted. Fix it, then <code>systemctl reset-failed polarbot</code> and start it.</td></tr>
+</tbody>
+</table>
+</div>
+<pre><code>$ systemctl status polarbot
+$ journalctl -u polarbot -f</code></pre>
+<p>Source: <a href="{{DOCS_URL}}/polarbot/reference/cli.html">Command line and exit codes</a>.</p>
+
+<h2 id="updates">Updates and backups</h2>
+<ul>
+<li>Releases are deliberate and every change is in the <a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/CHANGELOG.md">changelog</a>. Read it before updating.</li>
+<li>Back up server data and the config file before installing or updating.</li>
+<li>New releases appear on <a href="https://github.com/fagerstromfilip/PolarSystems/releases">GitHub releases</a> and are announced on <a href="https://discord.gg/JUjhp4tD4j">Discord</a>.</li>
+</ul>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<dl class="ref">
+<dt>PolarBot will not start</dt><dd>Check <code>java -version</code> (21+), free memory (200–400 MB) and the exit code. Look at the last log lines.</dd>
+<dt>Bot is online but posts nothing</dt><dd>Set the log channel with <code>/setup log_channel:#mod-log</code>, check that channels are scanned and that the bot may post in the log channel. Check the log level is above 0.</dd>
+<dt>Commands are refused</dt><dd>Check the member's PolarBot permission level with <code>/perms</code>.</dd>
+<dt>Bans do not reach the game</dt><dd>Linked punishments need PolarManager and, for Minecraft, PolarBridge (testing).</dd>
+<dt>No PolarManager after install</dt><dd>PolarManager installs on Linux only and needs systemd 250+.</dd>
+</dl>
+<p>Still stuck? See <a href="/support">support</a>.</p>
+
+<h2 id="testing">Testing builds</h2>
+<p>Not released. Features may change or be dropped.</p>
+<dl class="ref">
+<dt>PolarBot 0.5.0 <span class="tag tag-test">testing</span></dt><dd><code>/check</code> (ask whether a text or screenshot looks like a scam), raid mode, <code>/purge</code>, <code>/lock</code>, <code>/slowmode</code>, moderator notes, your own scam phrases, a weekly report, log-everything mode.</dd>
+<dt>PolarBot 0.6.0 <span class="tag tag-test">testing</span></dt><dd>Welcome messages, role menus, tickets, a public status page.</dd>
+<dt>PolarAPI <span class="tag tag-plan">planned</span></dt><dd>A shared interface across the Polar parts.</dd>
+</dl>
+
+<nav class="doc-pager" aria-label="More documentation">
+<a href="/how-it-works">How the parts fit together</a>
+<a href="{{DOCS_URL}}/">Full docs site</a>
+</nav>
+</article>
+</div>
+</div>

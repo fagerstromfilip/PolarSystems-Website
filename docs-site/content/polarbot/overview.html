@@ -1,0 +1,74 @@
+<!--
+title: PolarBot overview: Discord scam and spam detection
+description: PolarBot is a Discord moderation bot with a live scam and spam scanner. One process serves many servers, and moderators make every final call.
+-->
+<h1 id="polarbot">PolarBot</h1>
+<p>PolarBot is a Discord moderation bot with a live scam and spam scanner. One process serves
+any number of Discord servers; each server configures it with slash commands.</p>
+<h2 id="what-it-does">What it does</h2>
+<ul>
+<li><strong>Scam and spam scanner.</strong> Every new and edited message in the scanned channels gets a
+score from 0 to 100, computed locally in about a millisecond, from its links (about 250 000
+known phishing domains, lookalike and Unicode-homoglyph domains, punycode, shorteners,
+masked links), its text (scam phrases, also in leetspeak; &quot;move to Snapchat&quot;-style funnels)
+and the author's behaviour (the same link in many channels, floods). Links to adult sites are
+a separate rule that never applies in age-restricted channels.</li>
+<li><strong>Mod cards</strong> in the log channel with <em>Scam</em>, <em>Not scam</em> and <em>Undo</em> buttons. Moderators
+decide; confirmed scam domains go on the server's block list.</li>
+<li><strong>Moderation commands:</strong> <code>/ban</code>, <code>/unban</code>, <code>/kick</code>, <code>/timeout</code>, <code>/untimeout</code>, <code>/warn</code>,
+<code>/warnings</code>, <code>/modlog</code>, <code>/lookup</code>, with PolarBot's own permission levels (<code>/perms</code>) and
+hierarchy checks. Channel tools: <code>/purge</code>, <code>/slowmode</code>, <code>/lock</code> and <code>/unlock</code> (also for the
+whole server); <code>/note</code> keeps moderator notes about a member.</li>
+<li><strong>Raid mode:</strong> detects a wave of new members, alerts your mods and can lock the server
+(<code>/raid</code>).</li>
+<li><strong>Your own scam phrases</strong> per server (<code>/scanner phrase</code>), and a <strong>weekly report</strong> in the log
+channel.</li>
+<li><strong><code>/check</code></strong> lets anyone ask &quot;is this a scam?&quot; about text or a screenshot, privately, also in a
+DM with the bot.</li>
+<li><strong>Logging</strong> from level 0 (nothing) to 10 (every event), batched so busy servers stay
+within Discord's rate limits.</li>
+<li><strong>Command visibility:</strong> after <code>/perms authorize</code>, each role sees only the commands its level
+allows.</li>
+<li><code>/help</code>, <code>/about</code>, <code>/privacy</code> and <code>/check</code> also work in a DM with the bot.</li>
+</ul>
+<p>New servers start with the scanner on and actions enabled at the default thresholds (log 60,
+delete 90, punish 97 with a 1 hour timeout). Servers that had PolarBot before the scanner
+existed start in <strong>log-only mode</strong>. Try the scanner safely with <code>/scanner analyze</code>.</p>
+<h2 id="what-you-need">What you need</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Operating system</strong></td>
+<td>Linux with systemd 250 or newer (for encrypted credentials): Debian 12+, Ubuntu 24.04+, Fedora 38+. Windows is not supported yet.</td>
+</tr>
+<tr>
+<td><strong>Hardware</strong></td>
+<td>1 CPU core and 1 GB of free RAM are plenty for a few large servers: PolarBot runs on Java and uses about 200 to 400 MB (the unit caps memory at 1 GB). It needs a Java 21+ runtime on the server; the jar is built on your own computer, which needs a JDK 21+.</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>Outbound HTTPS to Discord and to the domain lists. Inbound only if you use command visibility: HTTPS (443) and, for the certificate, HTTP (80).</td>
+</tr>
+<tr>
+<td><strong>Discord</strong></td>
+<td>An application with a bot user, the three privileged intents enabled, and the bot invited with the right permissions (<a href="install.html#1-create-the-discord-application">Install</a>).</td>
+</tr>
+<tr>
+<td><strong>Optional</strong></td>
+<td>A domain name and nginx for the OAuth callback (command visibility). The <code>tesseract-ocr</code> package, so <code>/check</code> can read text in screenshots (<a href="install.html#optional-reading-text-in-images">Install</a>).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li>Want the building blocks? <a href="how-it-works.html">How it works</a> and the <a href="reference/index.html">Reference</a>.</li>
+<li>Want step-by-step commands? <a href="install.html">Install (manual)</a>.</li>
+<li>Already running? <a href="configure.html">Configure</a>, <a href="update.html">Update</a>,
+<a href="backup.html">Back up and restore</a>, <a href="troubleshooting.html">Troubleshooting</a>.</li>
+</ul>

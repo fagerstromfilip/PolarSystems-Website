@@ -1,0 +1,103 @@
+<!--
+title: Back up and restore PolarBot
+description: Back up PolarBot's SQLite database and encrypted credentials, restore them on the same or a new machine, and check that the restore worked.
+-->
+<h1 id="back-up-and-restore-polarbot">Back up and restore PolarBot</h1>
+<h2 id="what-to-back-up">What to back up</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Path</th>
+<th>Needed for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>The database</strong></td>
+<td><code>/var/lib/private/polarbot/polarbot.db</code> (and <code>-wal</code>, <code>-shm</code> when present)</td>
+<td>Everything the servers configured: settings, <code>/perms</code> roles, scanner rules and lists, punishment history, authorizations</td>
+</tr>
+<tr>
+<td>The config file</td>
+<td><code>/etc/polarbot/config.toml</code></td>
+<td>Your settings (easy to recreate)</td>
+</tr>
+<tr>
+<td>The unit, if you changed it</td>
+<td><code>/etc/systemd/system/polarbot.service</code> and <code>/etc/systemd/system/polarbot.service.d/</code></td>
+<td>Your changes</td>
+</tr>
+</tbody>
+</table>
+<p>If you also run the account site and dashboard, back up <code>polarweb.db</code> <strong>and</strong> its encrypted credentials too: <a href="../operations/polarweb.html#back-up-and-restore">Run polarweb</a>.</p>
+<p>Not needed:</p>
+<ul>
+<li>The <strong>list caches</strong> (<code>threatlists/</code>, <code>adultlists/</code> in the data directory) are downloaded again
+within a minute of a start.</li>
+<li>The <strong><code>.cred</code> files</strong> are encrypted with <em>this machine's</em> credential key (and its TPM, if it
+has one), so they cannot be decrypted on another machine. Keep the secrets themselves
+somewhere safe instead (a password manager): the bot token and client secret can always be
+reset in the Developer Portal, and a new <code>oauth_key</code> only means servers run
+<code>/perms authorize</code> again.</li>
+</ul>
+<p>The database holds personal data (punishment history). Keep backups as private as the server:
+<code>install.sh</code> uses a root-only directory (0700) and root-only files (0600). Backups also keep
+punishment history beyond its 180 days for as long as you keep them; delete old backups.</p>
+<h2 id="back-up">Back up</h2>
+<h3 id="with-a-short-stop-simplest-consistent">With a short stop (simplest, consistent)</h3>
+<pre><code class="language-sh">STAMP=&quot;$(date -u +%Y%m%dT%H%M%SZ)&quot;
+sudo install -d -m 0700 /var/backups/polarbot
+sudo systemctl stop polarbot
+sudo cp -a /var/lib/private/polarbot/polarbot.db &quot;/var/backups/polarbot/polarbot-$STAMP.db&quot;
+sudo cp -a /var/lib/private/polarbot/polarbot.db-wal &quot;/var/backups/polarbot/polarbot-$STAMP.db-wal&quot; 2&gt;/dev/null || true
+sudo systemctl start polarbot
+sudo cp -a /etc/polarbot/config.toml &quot;/var/backups/polarbot/config-$STAMP.toml&quot;
+</code></pre>
+<p>The bot is down for a second or two. Copy <code>/var/backups/polarbot</code> to another machine with your
+usual backup tool.</p>
+<h3 id="while-it-runs">While it runs</h3>
+<p>SQLite can write a consistent copy of a live database. This needs the <code>sqlite3</code> program
+(<code>sudo apt install sqlite3</code> or <code>sudo dnf install sqlite</code>):</p>
+<pre><code class="language-sh">STAMP=&quot;$(date -u +%Y%m%dT%H%M%SZ)&quot;
+sudo install -d -m 0700 /var/backups/polarbot
+sudo sqlite3 /var/lib/private/polarbot/polarbot.db &quot;VACUUM INTO '/var/backups/polarbot/polarbot-$STAMP.db'&quot;
+sudo chmod 0600 &quot;/var/backups/polarbot/polarbot-$STAMP.db&quot;
+</code></pre>
+<p><code>VACUUM INTO</code> writes a single, compact file that already contains everything from the
+write-ahead log. It is safe to run from a daily timer or cron job.</p>
+<h3 id="check-a-backup">Check a backup</h3>
+<pre><code class="language-sh">sudo sqlite3 &quot;/var/backups/polarbot/polarbot-$STAMP.db&quot; &quot;PRAGMA integrity_check;&quot;
+</code></pre>
+<p>prints <code>ok</code>.</p>
+<h2 id="restore">Restore</h2>
+<p>Restoring replaces the current database: everything since the backup (new settings,
+punishments, authorizations) is lost.</p>
+<pre><code class="language-sh">sudo systemctl stop polarbot
+sudo cp /var/backups/polarbot/polarbot-&lt;STAMP&gt;.db /var/lib/private/polarbot/polarbot.db
+sudo rm -f /var/lib/private/polarbot/polarbot.db-wal /var/lib/private/polarbot/polarbot.db-shm
+sudo cp /var/backups/polarbot/polarbot-&lt;STAMP&gt;.db-wal /var/lib/private/polarbot/polarbot.db-wal 2&gt;/dev/null || true
+sudo sh -c 'chown --reference=/var/lib/private/polarbot /var/lib/private/polarbot/polarbot.db* &amp;&amp; chmod 0600 /var/lib/private/polarbot/polarbot.db*'
+sudo systemctl start polarbot
+sudo journalctl -u polarbot -n 20 --no-pager
+</code></pre>
+<ul>
+<li>Replace <code>&lt;STAMP&gt;</code> with the backup's time stamp (<code>ls /var/backups/polarbot</code>).</li>
+<li>The old <code>-wal</code> and <code>-shm</code> files belong to the database you are replacing and must go; the
+backup's own <code>-wal</code> (only backups made by <code>install.sh</code> or the stop method may have one) goes
+with it.</li>
+<li><code>chown --reference</code> gives the files to the service's user, which owns the directory. It runs
+in <code>sh -c</code> because only root can list <code>/var/lib/private</code>, so your own shell could not expand
+the <code>*</code>.</li>
+</ul>
+<p>The jar must be <strong>the same version or newer</strong> than the one that wrote the backup. An older
+version refuses to start on a database migrated by a newer one (see <a href="rollback.html">Roll back</a>).</p>
+<h3 id="on-a-new-machine">On a new machine</h3>
+<ol>
+<li><a href="install.html">Install</a> PolarBot (steps 1–8; enter the secrets again, they do not move with
+the backup), and start it once so systemd creates the data directory.</li>
+<li>Restore the database as above, and your config file to <code>/etc/polarbot/config.toml</code>.</li>
+<li>The new machine has a new <code>oauth_key</code>, so the stored authorizations cannot be decrypted:
+each server's Owner runs <code>/perms authorize</code> again. Point the callback host name's DNS at
+the new machine and set up <a href="install-web.html">nginx</a> there.</li>
+</ol>

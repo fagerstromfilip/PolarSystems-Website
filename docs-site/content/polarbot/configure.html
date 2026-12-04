@@ -1,0 +1,397 @@
+<!--
+title: Configure PolarBot: config file and slash commands
+description: PolarBot is configured in two places: the TOML config file on the server and per-Discord-server settings set with slash commands. Common changes.
+-->
+<h1 id="configure-polarbot">Configure PolarBot</h1>
+<p>PolarBot is configured in two places:</p>
+<ul>
+<li><strong>on the server</strong>, by the operator: the <a href="reference/configuration.html">config file</a> and the
+<a href="reference/credentials.html">credentials</a>. They apply to the whole bot. Changes need a
+restart.</li>
+<li><strong>in Discord</strong>, per server, by its staff: slash commands. Changes apply at once and are stored
+in the database.</li>
+</ul>
+<h2 id="on-the-server">On the server</h2>
+<h3 id="the-config-file">The config file</h3>
+<pre><code class="language-sh">sudoedit /etc/polarbot/config.toml
+sudo systemctl restart polarbot
+sudo journalctl -u polarbot -n 20 --no-pager
+</code></pre>
+<p>The file is TOML; every key is optional and documented in
+<a href="reference/configuration.html">Configuration file</a>. Common changes:</p>
+<table>
+<thead>
+<tr>
+<th>You want to</th>
+<th>Set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Use your own host name for the OAuth callback</td>
+<td><code>[web] public_url = &quot;https://bot.example.org&quot;</code></td>
+</tr>
+<tr>
+<td>Serve the <a href="#status-page">status page</a> without OAuth</td>
+<td>a <code>[web]</code> section, e.g. <code>[web]</code> and <code>bind = &quot;127.0.0.1:8787&quot;</code>; the web server then runs even without the OAuth credentials</td>
+</tr>
+<tr>
+<td>More detail in the journal while debugging</td>
+<td><code>[log] level = &quot;polarbot=debug,info&quot;</code> (and back to <code>&quot;info&quot;</code> afterwards)</td>
+</tr>
+<tr>
+<td>Logs for a log collector</td>
+<td><code>[log] json = true</code></td>
+</tr>
+<tr>
+<td>Your own or extra threat lists</td>
+<td><code>[[scanner.threatlists]]</code> entries (they replace the defaults, so list the defaults too if you want to keep them)</td>
+</tr>
+<tr>
+<td>No adult-site category</td>
+<td><code>[scanner] adultlists = []</code></td>
+</tr>
+<tr>
+<td>Test commands in one server instantly</td>
+<td><code>[discord] dev_guild_id = &lt;server ID&gt;</code> (development only)</td>
+</tr>
+</tbody>
+</table>
+<p>A typo or an unknown key stops the bot at startup with a message such as
+<code>polarbot: invalid config: line 3: unknown field …</code>; <code>systemctl status polarbot</code> shows it.</p>
+<h3 id="credentials">Credentials</h3>
+<p>To replace a credential (for example after resetting the bot token in the Developer Portal),
+encrypt the new value over the old file and restart:</p>
+<pre><code class="language-sh">sudo -v
+read -rsp &quot;Bot token: &quot; TOKEN; echo
+printf '%s' &quot;$TOKEN&quot; | sudo systemd-creds encrypt --name=discord_token - /etc/polarbot/discord_token.cred
+unset TOKEN
+sudo systemctl restart polarbot
+</code></pre>
+<p>The same works for <code>discord_client_secret</code>. <code>sudo ./deploy/install.sh --token</code> and
+<code>sudo ./deploy/install.sh --secrets</code> do the same from the repository (<code>--secrets</code> also
+generates a new <code>oauth_key</code>, which makes every server run <code>/perms authorize</code> again).</p>
+<h2 id="in-discord">In Discord</h2>
+<p>Every command, option and required level is listed in <a href="reference/commands.html">Commands</a>;
+<code>/help command:&lt;name&gt;</code> explains one inside Discord.</p>
+<h3 id="first-steps-in-a-new-server">First steps in a new server</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Command</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Choose the log channel for cards and logs</td>
+<td><code>/setup log_channel:#mod-log</code></td>
+<td>Admin</td>
+</tr>
+<tr>
+<td>Give staff roles their levels</td>
+<td><code>/perms set role:@Mods level:Moderator</code>, <code>/perms set role:@Admins level:Admin</code></td>
+<td>Owner</td>
+</tr>
+<tr>
+<td>Let each role see only its commands</td>
+<td><code>/perms authorize</code> (needs <a href="install-web.html">OAuth</a>)</td>
+<td>Owner</td>
+</tr>
+<tr>
+<td>Ping a role on scanner punishments</td>
+<td><code>/scanner mod-role role:@Mods</code></td>
+<td>Admin</td>
+</tr>
+<tr>
+<td>Check everything</td>
+<td><code>/config view</code>, <code>/scanner status</code>, <code>/perms list</code></td>
+<td>Admin</td>
+</tr>
+</tbody>
+</table>
+<h3 id="logging">Logging</h3>
+<p><code>/config log-level level:&lt;0–10&gt;</code> chooses how much is posted in the log channel; each level adds
+to the ones below it. The default is <strong>2</strong> (scanner punishments and moderation through
+PolarBot). See <a href="reference/log-levels.html">Log levels</a> for exactly what each level adds. Level 1
+or higher is needed for scanner cards.</p>
+<p><code>/config announcements-channel</code> chooses where &quot;PolarBot updated to vX.Y.Z&quot; notices go. Without
+one, PolarBot uses a channel named like <code>staff-announcements</code>, <code>staff-news</code>,
+<code>mod-announcements</code>, <code>staff-updates</code> or <code>bot-updates</code> that it can post in, and otherwise the
+log channel.</p>
+<p><code>/config log-everything enabled:True</code> (Admin) goes further than level 10: PolarBot then logs at level
+10 whatever the log level is, and also posts the <strong>full text of every message and edit</strong> (long
+messages are split over up to four embeds, the rest is cut), attachment names, sizes and links
+(as plain code, not clickable), embeds, stickers and polls, PolarBot's own messages and actions,
+and the name, channel and IDs (never the contents) of every other Discord event. Nothing in the
+log channel itself, or in a thread under it, is ever logged, and mentions never ping anyone. It
+produces a lot of posts (when they pile up the oldest are dropped) and <strong>copies your members'
+messages into the log channel</strong>: keep that channel staff-only and mention it in your server's
+privacy notice. At level 10 and in this mode, messages from other bots or webhooks that have no text
+(embed-only posts, such as another logging bot's log) are skipped, so two logging bots cannot copy
+each other's posts forever; bot messages with text are still logged. <code>/config view</code> shows whether it is on; <code>/config log-everything enabled:False</code> turns
+it off.</p>
+<h3 id="weekly-report">Weekly report</h3>
+<p>PolarBot posts one embed in the log channel every <strong>Monday at 09:00 UTC</strong> about the week before
+(Monday to Sunday, UTC): messages the scanner flagged and acted on, punishments in total,
+by kind and by moderator (the five busiest, the bot counted as &quot;PolarBot (scanner)&quot;), notes
+added and raid waves detected, each compared with the week before. It holds <strong>counts only</strong>,
+never message text. A quiet week gets a one-line post. It needs a log channel and log level 1 or
+higher (log everything counts as level 10); each server gets it once a week (a bot that was down at 09:00 sends it later that week,
+a failed post is not retried).</p>
+<p><code>/config weekly-report enabled:False</code> turns it off (it is on by default); <code>/config view</code> shows
+the state. Purge, slowmode, lock and raid mode events are not in the &quot;Punishments&quot; numbers,
+which count what the punishment history records (bans, unbans, kicks, timeouts and warnings).</p>
+<h3 id="raid-mode">Raid mode</h3>
+<p>PolarBot counts new members joining. When <strong>10 members join within 60 seconds</strong> (accounts younger
+than 7 days count double) it posts an alert in the log channel that pings the staff role set with
+<code>/scanner mod-role</code>, even at log level 0. The alert comes once per wave, not once per join.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Command</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How many joins within the window raise an alert (3 to 100)</td>
+<td><code>/raid settings joins:</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>The window in seconds (10 to 600)</td>
+<td><code>/raid settings window:</code></td>
+<td>60</td>
+</tr>
+<tr>
+<td>Lock the server automatically on an alert</td>
+<td><code>/raid settings auto-lock:True</code></td>
+<td><strong>off</strong></td>
+</tr>
+<tr>
+<td>See the settings and whether raid mode is on</td>
+<td><code>/raid settings</code> (no options), <code>/raid status</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Turn raid mode on or off by hand</td>
+<td><code>/raid on</code>, <code>/raid off</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Locking a whole server by itself is surprising, so <strong>automatic locking is off</strong>: the alert then
+offers <em>Lock server</em> and <em>Dismiss</em> buttons, and pressing <em>Lock server</em> starts raid mode. With
+auto-lock on, the alert says the server is locked and has an <em>End raid mode</em> button. A lock denies
+sending messages, thread creation and reactions for <code>@everyone</code> in every text, announcement,
+forum and media channel PolarBot can manage; roles with the Moderator level or higher and the bot
+keep access. Ending raid mode (<code>/raid off</code> or the button) puts every channel back exactly as it
+was; channels you locked one by one with <code>/lock</code> stay locked. On a large server raise <code>joins</code> so a
+busy hour does not alert. Settings and raid mode survive a restart. The alert and the log
+entries are posted when there is a log channel; without one the wave is still counted and the
+server locked as configured.</p>
+<h3 id="channel-tools-and-notes-moderators">Channel tools and notes (Moderators)</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/purge amount: [user:] [contains:] [bots:]</code></td>
+<td>Deletes up to <code>amount</code> (1 to 100) of the newest messages in the channel that match the filters (it looks through the latest 500). Pinned messages and messages older than 14 days are never deleted (Discord does not allow bulk deleting those); you are told how many were skipped. Needs Manage Messages and Read Message History. The log entry has counts, not the deleted text.</td>
+</tr>
+<tr>
+<td><code>/slowmode seconds: [channel:]</code></td>
+<td>Sets the slowmode (0 to 21600 seconds). Needs Manage Channel.</td>
+</tr>
+<tr>
+<td><code>/lock [channel:] [reason:] [server:]</code>, <code>/unlock [channel:] [server:]</code></td>
+<td>Lock a channel (or with <code>server:True</code> every channel PolarBot can manage) and put it back exactly as it was. <code>/unlock server:True</code> restores only what a server lock locked. Needs View Channel, Manage Channels and Manage Roles.</td>
+</tr>
+<tr>
+<td><code>/note add|list|remove</code></td>
+<td>Moderator notes about a member (up to 1000 characters), kept 180 days, shown in <code>/lookup</code>. Any moderator can remove any note of the server. See <a href="../privacy.html">Privacy and data</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>All of them are Moderator-level, work only in servers, appear in the audit log and, at log level 2
+or higher, in the log channel.</p>
+<h3 id="welcome-messages-and-an-automatic-role-admin">Welcome messages and an automatic role (Admin)</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/welcome set channel: message:</code></td>
+<td>Posts <code>message</code> (up to 1000 characters) in <code>channel</code> when a member joins. The text can use <code>{user}</code> (mentions the new member), <code>{server}</code> (the server's name) and <code>{count}</code> (the member count).</td>
+</tr>
+<tr>
+<td><code>/welcome test</code></td>
+<td>Shows you the message and what is set up, only to you; nothing is posted.</td>
+</tr>
+<tr>
+<td><code>/welcome off</code></td>
+<td>Stops the message (the text is kept, <code>/welcome set</code> turns it on again).</td>
+</tr>
+<tr>
+<td><code>/welcome autorole role:</code>, <code>/welcome autorole-off</code></td>
+<td>Gives every new member a role.</td>
+</tr>
+</tbody>
+</table>
+<p>The only mention that ever notifies is the new member, and only when the text uses <code>{user}</code>. Bots
+are never welcomed, and nothing is posted or given while <a href="#raid-mode">raid mode</a> is on. The
+auto-role needs Manage Roles and must be below PolarBot's own highest role; a role with a powerful
+permission (Administrator, Manage Server, Manage Roles, Manage Channels, Ban, Kick, Timeout, Manage
+Messages, Mention Everyone, Manage Threads, Manage Webhooks, View Audit Log, Manage Nicknames,
+Move, Mute or Deafen Members, Manage Expressions or Manage Events) is refused. The role must also be
+below your own highest role (the server owner can pick any). A member who still has to pass
+Membership Screening gets the message at once and the role as soon as they pass it. If posting or the role fails PolarBot logs it (at most
+once an hour per server) and does not retry. Nothing about members is stored.</p>
+<h3 id="role-menus-admin">Role menus (Admin)</h3>
+<p><code>/rolemenu create channel: title: [description:]</code> posts a message; <code>/rolemenu add message: role: [label:] [emoji:]</code> puts a <strong>button</strong> on it for a role (up to 25 per menu, <code>message</code> is the
+message's id or link) and <code>/rolemenu remove message: role:</code> takes one off. A member presses a
+button to get that role and presses it again to give it up; only that role changes, and the answer
+is visible only to them. PolarBot refuses roles at or above its own highest role, roles that belong
+to a bot or integration and roles with a powerful permission (the list above), and checks again when
+a member presses a button that adds a role. Channel-level permission overwrites of a menu role are
+not checked. Roles you add must be below your own highest role (the server owner can add any), and
+pressing is limited to one press per member every 3 seconds. Every change has an audit log reason.
+PolarBot needs Manage Roles. A menu whose message is deleted is forgotten the next time the menu is
+changed; deleting its channel forgets it at once.</p>
+<h3 id="tickets">Tickets</h3>
+<p><code>/ticket panel channel:</code> (Admin) posts an <strong>Open a ticket</strong> button in a text channel. A member who
+presses it gets a private thread named <code>ticket-&lt;their name&gt;</code> in that channel, and PolarBot adds
+them and pings the moderator role once (the one set with <code>/scanner mod-role</code>; without one nobody is
+pinged). Discord does not add a mentioned role's members to a private thread, so PolarBot also adds
+the staff itself: every member with a Moderator or Admin role from <code>/perms</code> (or the <code>/scanner mod-role</code>), up to 50, bots skipped. Each member can have <strong>one open ticket per server</strong>; a second press links to the open one.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Who</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/ticket close [reason:]</code></td>
+<td>The member who opened the ticket, or any Moderator</td>
+<td>Closes the ticket from inside its thread: the thread is archived and locked and the close is recorded.</td>
+</tr>
+<tr>
+<td><code>/ticket add user:</code></td>
+<td>Moderator</td>
+<td>Adds a member to the ticket you run it in.</td>
+</tr>
+</tbody>
+</table>
+<p>PolarBot needs <strong>Create Private Threads, Manage Threads and Send Messages in Threads</strong> (and View
+Channel and Send Messages) in the panel's channel; the command names what is missing. Opening and
+closing are posted in the log channel at log level 2 or higher, without any message content. A
+ticket stores only the member's ID, the thread and the times (and the close reason), and is deleted
+180 days after it was closed; members see theirs with <code>/privacy my-data</code> (see
+<a href="../privacy.html">Privacy and data</a>). Deleting a ticket thread by hand closes its ticket, and deleting the panel's channel closes the
+server's open tickets of that panel. A ticket thread that Discord archived because nobody wrote in
+it and that was never closed stays open until someone runs <code>/ticket close</code>.</p>
+<h3 id="status-page">Status page</h3>
+<p>PolarBot serves a public status page at <code>https://&lt;your host&gt;/status</code> and the same as JSON at
+<code>/status.json</code> (version, release channel, uptime, number of servers, gateway ping and the start
+time). It shows no server names and nothing about members, and answers are cacheable for 30
+seconds. It uses the <a href="install-web.html">web server</a> behind nginx: after updating from a release that
+did not have it, copy the new site file and reload nginx once
+(<a href="install-web.html#4-the-full-site">step 4</a>). It also works without the OAuth credentials if the
+config has a <code>[web]</code> section.</p>
+<h3 id="check-and-images">Check and images</h3>
+<p><code>/check</code> is open to everyone and needs no setup. To let it read text in screenshots, install
+<code>tesseract-ocr</code> on the server (<a href="install.html#optional-reading-text-in-images">Install</a>).</p>
+<h3 id="the-scanner">The scanner</h3>
+<p>A cautious way to start in an existing community:</p>
+<ol>
+<li><code>/scanner actions enabled:False</code>: <strong>log-only mode</strong>. The scanner posts cards but deletes
+and punishes nothing.</li>
+<li>Watch the cards for a few days. Press <strong>Scam</strong> or <strong>Not scam</strong> on each: this teaches the
+block list, lifts wrong punishments and collects anonymized training examples.</li>
+<li>Adjust: <code>/scanner thresholds log:60 delete:90 punish:97</code>, <code>/scanner punishment action:Timeout duration:1h</code>, <code>/scanner allow domain:example.com</code> for domains your community
+uses, <code>/scanner channel</code> / <code>/scanner exempt-role</code> for places and roles to skip.</li>
+<li><code>/scanner actions enabled:True</code> when you trust it.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Command</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scanner on/off</td>
+<td><code>/scanner enable</code>, <code>/scanner disable</code></td>
+<td>on</td>
+</tr>
+<tr>
+<td>Log-only mode</td>
+<td><code>/scanner actions enabled:</code></td>
+<td>actions on (servers that had PolarBot before the scanner: off)</td>
+</tr>
+<tr>
+<td>Thresholds</td>
+<td><code>/scanner thresholds log: delete: punish:</code> (1–100, log ≤ delete ≤ punish)</td>
+<td>60 / 90 / 97</td>
+</tr>
+<tr>
+<td>Punishment at the punish threshold</td>
+<td><code>/scanner punishment action: duration:</code></td>
+<td>Timeout, 1 hour (1 minute to 28 days)</td>
+</tr>
+<tr>
+<td>Hacked accounts (same link in 3+ channels in 2 min)</td>
+<td><code>/scanner hacked action:</code></td>
+<td>Delete the messages and time out</td>
+</tr>
+<tr>
+<td>Discord invites</td>
+<td><code>/scanner invites allow:</code></td>
+<td>flagged</td>
+</tr>
+<tr>
+<td>Which channels</td>
+<td><code>/scanner channel-mode mode:</code> and <code>/scanner channel channel: rule:</code></td>
+<td>all channels</td>
+</tr>
+<tr>
+<td>Skipped roles</td>
+<td><code>/scanner exempt-role role: exempt:</code></td>
+<td>none (Moderators and above are always skipped)</td>
+</tr>
+<tr>
+<td>Allow and block lists</td>
+<td><code>/scanner allow</code>, <code>/scanner block</code>, <code>/scanner unlist</code></td>
+<td>empty</td>
+</tr>
+<tr>
+<td>Own scam phrases</td>
+<td><code>/scanner phrase add</code>, <code>remove</code>, <code>list</code> (Admin; up to 50, weight 1 to 5)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Adult-site links</td>
+<td><code>/scanner nsfw-links action:</code></td>
+<td>Delete (servers that had PolarBot before 0.3.1: Log)</td>
+</tr>
+</tbody>
+</table>
+<p><code>/scanner analyze</code> (and right-click a message → Apps → <em>Analyze with PolarBot</em>) shows what the
+scanner would do with a text or message under the current settings, without doing anything.
+<a href="how-it-works/scanner.html">The scanner</a> explains the rules and the score.</p>

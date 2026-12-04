@@ -1,0 +1,132 @@
+<!--
+title: PolarBot command line and exit codes
+description: The polarbot binary runs the bot or one offline subcommand. Every subcommand, its options and exit codes. It never takes secrets as arguments.
+-->
+<h1 id="command-line-and-exit-codes">Command line and exit codes</h1>
+<p>The <code>polarbot</code> binary runs the bot, or one offline subcommand. It never takes secrets as arguments.</p>
+<h2 id="usage">Usage</h2>
+<pre><code class="language-text">usage: polarbot [--config &lt;path&gt;]
+       polarbot export-training --out &lt;file.jsonl&gt; [--config &lt;path&gt;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>polarbot [--config &lt;path&gt;]</code></td>
+<td>Runs the bot. Without <code>--config</code> it reads <code>/etc/polarbot/config.toml</code>. Stops cleanly on SIGTERM or Ctrl-C (at most 10 s for open work).</td>
+</tr>
+<tr>
+<td><code>polarbot export-training --out &lt;file.jsonl&gt; [--config &lt;path&gt;]</code></td>
+<td>Writes every stored training example as one JSON line (<code>text</code>, <code>category</code>, <code>verdict</code>, <code>created_at</code>) to a new file with mode 0600, then deletes the exported rows. Refuses an existing file or a missing database. Run it while the bot is stopped or as the service user.</td>
+</tr>
+<tr>
+<td><code>polarbot --help</code></td>
+<td>Prints the usage and exits with status 2.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="exit-codes">Exit codes</h2>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>systemd</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Stopped normally (SIGTERM or Ctrl-C).</td>
+<td>Not restarted.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Fatal error: unreadable or invalid config file, missing <code>discord_token</code>, database error, Discord rejected the bot token, or every gateway connection ended.</td>
+<td>Restarted after 5 s (<code>Restart=on-failure</code>), at most 5 times in 10 minutes.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Bad command line.</td>
+<td>Restarted like 1 (fix the unit's <code>ExecStart</code>).</td>
+</tr>
+<tr>
+<td>78</td>
+<td>Configuration problem a restart cannot fix: Discord closed the gateway with a fatal close code, e.g. 4014 (privileged intents not enabled) or 4004 (bad token). The log says which.</td>
+<td>Not restarted (<code>RestartPreventExitStatus=78</code>). Fix the cause, then <code>systemctl reset-failed polarbot</code> and start it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="discord-gateway-intents">Discord gateway intents</h2>
+<p>PolarBot connects with these intents. The three privileged ones must be enabled under <em>Bot → Privileged Gateway Intents</em> in the Developer Portal, or Discord closes the connection with 4014 and the bot exits with status 78.</p>
+<table>
+<thead>
+<tr>
+<th>Intent</th>
+<th>Privileged</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GUILDS</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_MEMBERS</code></td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td><code>GUILD_MODERATION</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_EMOJIS_AND_STICKERS</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_WEBHOOKS</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_INVITES</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_VOICE_STATES</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_PRESENCES</code></td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td><code>GUILD_MESSAGES</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_MESSAGE_REACTIONS</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GUILD_MESSAGE_TYPING</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>MESSAGE_CONTENT</code></td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td><code>GUILD_SCHEDULED_EVENTS</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>AUTO_MODERATION_EXECUTION</code></td>
+<td>no</td>
+</tr>
+</tbody>
+</table>

@@ -1,0 +1,68 @@
+<!--
+title: PolarBot files and directories on Linux
+description: Where a Linux PolarBot installation keeps its program, config, credentials, database and backups. Nothing else is written; logs go to the journal.
+-->
+<h1 id="files-and-directories">Files and directories</h1>
+<p>Where a Linux installation made with <code>deploy/install.sh</code> and <code>deploy/polarbot-jvm.service</code> keeps everything. Nothing else is written: logs go to the journal, and flagged messages are never stored.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/opt/polarbot/polarbot.jar</code></td>
+<td>The installed jar (<code>install.sh</code>).</td>
+</tr>
+<tr>
+<td><code>/opt/polarbot/polarbot.jar.prev</code></td>
+<td>The previous jar, kept by <code>install.sh</code> for a rollback.</td>
+</tr>
+<tr>
+<td><code>/etc/polarbot/config.toml</code></td>
+<td>The config file (default <code>--config</code>). Installed from <code>deploy/config.toml</code> once; never overwritten by <code>install.sh</code>.</td>
+</tr>
+<tr>
+<td><code>/etc/polarbot/discord_token.cred</code></td>
+<td>The <code>discord_token</code> credential, encrypted with <code>systemd-creds</code> (mode 0600). See <a href="credentials.html">Credentials</a>.</td>
+</tr>
+<tr>
+<td><code>/etc/polarbot/discord_client_secret.cred</code></td>
+<td>The <code>discord_client_secret</code> credential, encrypted with <code>systemd-creds</code> (mode 0600). See <a href="credentials.html">Credentials</a>.</td>
+</tr>
+<tr>
+<td><code>/etc/polarbot/oauth_key.cred</code></td>
+<td>The <code>oauth_key</code> credential, encrypted with <code>systemd-creds</code> (mode 0600). See <a href="credentials.html">Credentials</a>.</td>
+</tr>
+<tr>
+<td><code>/etc/systemd/system/polarbot.service</code></td>
+<td>The systemd unit (from <code>deploy/polarbot-jvm.service</code>).</td>
+</tr>
+<tr>
+<td><code>/var/lib/polarbot/</code></td>
+<td>The data directory (<code>StateDirectory=polarbot</code>, mode 0700). With <code>DynamicUser=yes</code> systemd keeps it in <code>/var/lib/private/polarbot</code> and links <code>/var/lib/polarbot</code> to it.</td>
+</tr>
+<tr>
+<td><code>/var/lib/polarbot/polarbot.db</code></td>
+<td>The SQLite database, in WAL mode (so also <code>polarbot.db-wal</code> and <code>polarbot.db-shm</code>). See <a href="database.html">Database</a>.</td>
+</tr>
+<tr>
+<td><code>/var/lib/polarbot/threatlists/destroylist.txt</code></td>
+<td>Cached threat list <code>destroylist</code> (one domain per line). Loaded at startup, replaced after every successful refresh.</td>
+</tr>
+<tr>
+<td><code>/var/lib/polarbot/threatlists/discord-phishing-links.txt</code></td>
+<td>Cached threat list <code>discord-phishing-links</code> (one domain per line). Loaded at startup, replaced after every successful refresh.</td>
+</tr>
+<tr>
+<td><code>/var/lib/polarbot/adultlists/stevenblack-porn.txt</code></td>
+<td>Cached adult-site list <code>stevenblack-porn</code> (one domain per line).</td>
+</tr>
+<tr>
+<td><code>/var/backups/polarbot/polarbot-&lt;UTC stamp&gt;.db</code></td>
+<td>Database backups made by <code>install.sh</code> before every install (with <code>-wal</code>/<code>-shm</code> when present, mode 0600). The 10 newest are kept.</td>
+</tr>
+</tbody>
+</table>

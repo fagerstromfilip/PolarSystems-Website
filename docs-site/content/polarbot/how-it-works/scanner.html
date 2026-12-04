@@ -1,0 +1,344 @@
+<!--
+title: How PolarBot's scam scanner scores messages
+description: The scanner scores every new and edited message from 0 to 100, then acts on the server's thresholds. What it looks at and how scores add up.
+-->
+<h1 id="the-scanner">The scanner</h1>
+<p>The scanner gives every new and edited message in the scanned channels a score from 0 to 100,
+decides what to do from the server's thresholds, does it, and posts a mod card. It runs in
+memory, needs no network (no link is ever opened), and takes about a millisecond per message.
+The rules live in the <code>polar-scan</code> crate, which has no Discord dependency so it can later
+scan game chat and e-mail too.</p>
+<pre><code class="language-text">message ──► skip rules ──► signals (links, threat lists, content, behaviour, adult links)
+                               │
+                               ▼
+                         fusion: score 0–100
+                               │
+          thresholds + log-only mode + NSFW-link setting ──► action
+                               │
+          delete / timeout / kick / ban (Discord) ──► punishment history, counters
+                               │
+                               ▼
+                   card queue ──► log channel ──► buttons (Scam / Not scam / Undo)
+</code></pre>
+<h2 id="1-which-messages-are-scanned">1. Which messages are scanned</h2>
+<p>A message is skipped when any of these holds:</p>
+<ul>
+<li>it is not in a server (DMs), comes from a bot, a system user or a webhook, or is not an
+ordinary message or reply (joins, pins, boosts, …);</li>
+<li>it has no text and no attachments; an <em>edit</em> is scanned only when its text changed;</li>
+<li>the scanner is off in this server (<code>/scanner disable</code>);</li>
+<li>the channel is exempt, or, in <em>Only monitored channels</em> mode, not monitored
+(<code>/scanner channel</code>, <code>/scanner channel-mode</code>); a thread follows its parent channel's rule;</li>
+<li>the author has an exempt role (<code>/scanner exempt-role</code>);</li>
+<li>the author is a Moderator or higher (the server owner and members with <em>Administrator</em> are
+Owner).</li>
+</ul>
+<p>For a forwarded message (empty text), the text of the forwarded messages is scanned, and
+forwarded attachments count too.</p>
+<h2 id="2-signals">2. Signals</h2>
+<p>Every rule that matches adds a <strong>signal</strong>: a reason the card can show and a weight. Weights
+are log-odds: positive weights make a scam more likely, and several weak signals add up.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Signal</th>
+<th>Weight</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Links</td>
+<td>On a threat list</td>
+<td>+7.0</td>
+<td>≈250 000 phishing domains from the configured lists. Sets a floor of 90.</td>
+</tr>
+<tr>
+<td></td>
+<td>On the server's block list</td>
+<td>+6.0</td>
+<td><code>/scanner block</code>. Sets a floor of 90.</td>
+</tr>
+<tr>
+<td></td>
+<td>Lookalike of a known brand</td>
+<td>+4.5</td>
+<td>Edit distance and Unicode homoglyphs: <code>dіscord.com</code> (Cyrillic <code>і</code>), <code>steamcommunlty.com</code>.</td>
+</tr>
+<tr>
+<td></td>
+<td>Masked link that hides where it goes</td>
+<td>+3.5</td>
+<td><code>[discord.com](https://evil.example)</code></td>
+</tr>
+<tr>
+<td></td>
+<td>Suspicious top-level domain</td>
+<td>+2.5</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>Punycode domain</td>
+<td>+2.0</td>
+<td><code>xn--…</code></td>
+</tr>
+<tr>
+<td></td>
+<td>IP address instead of a domain</td>
+<td>+1.5</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>Link shortener</td>
+<td>+1.5</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>On the server's allow list</td>
+<td>−3.0</td>
+<td><code>/scanner allow</code>. Turns off the link-shape checks for that domain, never the threat lists or the block list.</td>
+</tr>
+<tr>
+<td>Content</td>
+<td>Scam phrase</td>
+<td>+1.0 to +3.0 each</td>
+<td>Also in leetspeak; at most 3 phrases count. &quot;free nitro&quot; is +3.0, &quot;promo code&quot; +1.0.</td>
+</tr>
+<tr>
+<td></td>
+<td>Critical phrase</td>
+<td>+3.0</td>
+<td>&quot;I accidentally reported you&quot;, &quot;verify your account to avoid a ban&quot;, … Sets a floor of 90, unless the message is clearly <em>about</em> a scam (a warning, a &quot;PSA&quot;, &quot;someone sent me…&quot;, the phrase in quotes); then it counts as an ordinary phrase.</td>
+</tr>
+<tr>
+<td></td>
+<td>Server phrase</td>
+<td>+0.6 to +3.0 each</td>
+<td>The server's own phrases (<code>/scanner phrase add text: weight:</code>, up to 50). Weight 1 to 5 gives +0.6, +1.2, +1.8, +2.4, +3.0: never more than a critical phrase, and no floor. Matched like the built-in phrases (whole words, ignoring case, punctuation, look-alike letters and leetspeak); at most 3 count, picked apart from the built-in ones, so a server phrase never hides a built-in one. All server phrases in one message add at most +3.0 together (more is scaled down), so they alone score about 27, below the default log threshold of 60; they don't count as &quot;a scam phrase&quot; for the new-account and recently-joined signals. A phrase needs a word of 4+ characters or two words, and can't equal a built-in phrase.</td>
+</tr>
+<tr>
+<td></td>
+<td>&quot;Move off Discord&quot; step</td>
+<td>+1.5 each, +2.0 for two or more</td>
+<td>&quot;add me on snap, it's in my bio&quot;, &quot;texting from my alt because I'm shy&quot;, &quot;text me on my main account&quot;, &quot;saw you were online&quot;</td>
+</tr>
+<tr>
+<td></td>
+<td>Link to a Discord user profile</td>
+<td>+1.0</td>
+<td>Often the last step of such a funnel.</td>
+</tr>
+<tr>
+<td></td>
+<td>Discord invite</td>
+<td>+1.5</td>
+<td>Not with <code>/scanner invites allow:True</code>.</td>
+</tr>
+<tr>
+<td></td>
+<td>Mass mention</td>
+<td>+2.0</td>
+<td>5 or more user and role mentions.</td>
+</tr>
+<tr>
+<td></td>
+<td><code>@everyone</code> / <code>@here</code> attempt</td>
+<td>+1.5</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>New account (under 7 days)</td>
+<td>+1.0</td>
+<td>Only together with a link or a scam phrase.</td>
+</tr>
+<tr>
+<td></td>
+<td>Joined under an hour ago</td>
+<td>+1.0</td>
+<td>Only together with a link or a scam phrase.</td>
+</tr>
+<tr>
+<td></td>
+<td>Recent punishments</td>
+<td>+0.5 each, at most +1.5</td>
+<td>Bans, kicks, timeouts and warnings in this server in the last 180 days.</td>
+</tr>
+<tr>
+<td>Behaviour</td>
+<td>Hacked-account burst</td>
+<td>+5.0</td>
+<td>The same content with a risky link in 3 or more channels within 120 s. Sets a floor of 97.</td>
+</tr>
+<tr>
+<td></td>
+<td>Flood</td>
+<td>+1.5</td>
+<td>8 or more messages within 10 s.</td>
+</tr>
+<tr>
+<td>Adult</td>
+<td>Link to an adult site</td>
+<td>0</td>
+<td>A separate category (below); never part of the score.</td>
+</tr>
+</tbody>
+</table>
+<p>Official domains (<code>discord.com</code>, <code>discord.gg</code>, <code>steamcommunity.com</code>, <code>github.com</code>,
+<code>youtube.com</code>, …) are never flagged by the threat lists or the lookalike check, even if a list
+contains them. At most 20 links per message are looked at.</p>
+<p>The behaviour tracker keeps, per member and server, a fingerprint (a 64-bit simhash) of their
+last messages for 2 minutes; two messages match when their fingerprints differ in at most 3
+bits. Only links that could be malicious count towards a burst: an official or allow-listed
+link shared in several channels is not one, unless it is on a threat list.</p>
+<h2 id="3-fusion">3. Fusion</h2>
+<pre><code class="language-text">score = round(100 × 1 / (1 + e^-(−4 + sum of weights)))
+score = max(score, floors)        floors: listed domain or critical phrase 90, burst 97
+</code></pre>
+<p>Without signals a message scores 2. One lookalike domain (+4.5) gives 62: a card. A
+lookalike plus &quot;free nitro&quot; (+3.0) gives 97. A domain on a threat list scores at least 90
+whatever else the message says.</p>
+<h2 id="4-what-happens">4. What happens</h2>
+<p>The server's settings decide (<code>/scanner thresholds</code>, <code>/scanner punishment</code>, <code>/scanner hacked</code>, <code>/scanner actions</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Condition (checked in this order)</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Score below <strong>log</strong> (default 60)</td>
+<td>Nothing (at log level 9 the score is logged)</td>
+</tr>
+<tr>
+<td><strong>Log-only mode</strong> (<code>/scanner actions enabled:False</code>)</td>
+<td>Card only</td>
+</tr>
+<tr>
+<td>Hacked-account burst and <code>/scanner hacked</code> is not <em>Do nothing</em></td>
+<td>Delete every message of the burst; with <em>Delete the messages and time out</em>, also time the author out</td>
+</tr>
+<tr>
+<td>Score at or above <strong>punish</strong> (default 97) and a punishment is set</td>
+<td>Delete and punish: timeout (default 1 hour), kick or ban</td>
+</tr>
+<tr>
+<td>Score at or above <strong>delete</strong> (default 90)</td>
+<td>Delete</td>
+</tr>
+<tr>
+<td>Otherwise</td>
+<td>Card only</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Adult-site links</strong> (<code>/scanner nsfw-links</code>): <em>Ignore</em>, <em>Log</em>, <em>Delete</em> or <em>Delete and time
+out</em>. Never applied in a channel Discord marks age-restricted (a thread follows its parent; a
+channel whose flag cannot be read counts as age-restricted), and only <em>Log</em> in log-only mode.
+When both the scam score and the adult-link setting call for an action, the stronger one is
+taken.</p>
+<p><strong>Repeat offenders:</strong> within 2 minutes after the scanner punished a member, further flags of
+that member only delete the message, so a spam wave gives one punishment and one ping.</p>
+<p>Executing an action:</p>
+<ul>
+<li>every Discord request carries the audit-log reason <code>PolarBot scanner: score N</code>;</li>
+<li>a message that is already gone counts as deleted;</li>
+<li>before a timeout, kick or ban, PolarBot checks that the member is not the server owner or the
+bot and that its own role is above the member's top role; otherwise the card says why it
+could not act;</li>
+<li>a timeout, kick or ban is recorded in the punishment history with the bot as moderator (a
+plain delete is not a punishment and is not recorded);</li>
+<li>the server's daily counters (flagged, acted on) are increased for <code>/scanner status</code>.</li>
+</ul>
+<h2 id="5-cards">5. Cards</h2>
+<p>When the server has a log channel and a log level of at least 1, a flag becomes a <strong>card</strong> in
+the log channel. Without a log channel, or at log level 0, there is no card and no log entry
+(the action still happens). A card shows the
+author, the score, the action taken (or why it failed), the message text, up to 8 reasons
+(strongest first, an adult link always first), up to 20 domains (risky ones marked ⚠), a jump
+link while the message still exists, and how many further messages were merged into it. The
+mod role (<code>/scanner mod-role</code>) is pinged only for a punishment or a hacked account. User text
+is escaped and never pings anyone.</p>
+<p>The card is the only record of a flag: everything the buttons need is on the card itself (the
+button state in its <code>custom_id</code>, the text and domains in the embed). Nothing about the message
+is stored in the database.</p>
+<h3 id="buttons">Buttons</h3>
+<p>Only Moderators and above can press them; the level is read fresh from the database. A card's
+buttons work <strong>once</strong>: the first press disables them all, and a second press, even a
+simultaneous one, gets &quot;already handled&quot;.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Scam</strong></td>
+<td>Confirms the flag: puts the card's <em>risky</em> domains (those with a domain signal of their own, never official ones) on the server's block list and saves an anonymized training example marked <em>violation</em>. On a log-only card it then offers the moderator (privately) <strong>Delete &amp; time out</strong>, which checks the moderator's rights against the member exactly like <code>/timeout</code> before acting.</td>
+</tr>
+<tr>
+<td><strong>Not scam</strong></td>
+<td>Saves an anonymized training example marked <em>ok</em>, lifts the scanner's timeout or ban, and deletes the scanner's punishment-history row for it, so a false positive does not count against the member. Nothing is allow-listed (use <code>/scanner allow</code>).</td>
+</tr>
+<tr>
+<td><strong>Undo</strong></td>
+<td>Lifts the scanner's timeout or ban (shown only when there is one to lift).</td>
+</tr>
+</tbody>
+</table>
+<p>Training examples are anonymized before they are stored: mentions, IDs, the member's names,
+invite codes, e-mail addresses and link paths are replaced with placeholders such as <code>[user]</code>
+and <code>[path]</code>, no server or user ID is kept, and only the day is recorded. The operator exports
+(and thereby deletes) them with <code>polarbot export-training</code>.</p>
+<h2 id="6-dry-runs-scanner-analyze">6. Dry runs: <code>/scanner analyze</code></h2>
+<p><code>/scanner analyze</code> and the <em>Analyze with PolarBot</em> message command run the same link, content
+and threat-list rules with the server's lists and settings on pasted text, a message link or a
+right-clicked message, and say what the scanner <em>would</em> do. They do not feed or read the
+behaviour tracker (no flood or burst signals), store nothing, delete nothing and post nothing.
+They also check up to three attachments by name and type: programs and installers (+4.0),
+scripts (+2.5), double extensions such as <code>photo.png.exe</code> (+5.0) and a content type that
+contradicts the extension (+2.5). The live scanner does not use the attachment rules yet.</p>
+<p>From 0.5.0, an attached <em>image</em> is also read for text (see <a href="#9-reading-images-ocr">Reading images</a>)
+when Tesseract is installed on the server, and that text is scanned like the rest. The live
+scanner never reads images: that costs too much CPU to do for every message.</p>
+<h2 id="8-check-for-everyone">8. <code>/check</code> for everyone</h2>
+<p><code>/check text:</code> (and <em>Apps → Check with PolarBot</em> on a message) lets any member ask &quot;is this a
+scam?&quot;. It works in servers, in a DM with the bot and, with user install, anywhere. It runs the
+same rules as a dry run, but <strong>neutrally</strong>: no server's thresholds, allow or block lists or custom
+phrases, and no information about the author, only what is in the text and the images. The
+answer is private (only the person who asked sees it) and written for a member rather than a
+moderator: a likelihood (<em>Unlikely</em>, <em>Possible</em>, <em>Likely</em>, <em>Very likely</em>), a plain &quot;Why&quot; and a &quot;What to
+do&quot;, never a moderation action. It takes <code>text:</code> and <code>image:</code> (up to 2000 characters of text, one
+image); from the message command, the message's text and up to three images. Each person can use
+it 5 times a minute. Nothing that is sent is stored, and the only log line is the user ID and
+the rating.</p>
+<h2 id="9-reading-images-ocr">9. Reading images (OCR)</h2>
+<p><code>/check</code> and <code>/scanner analyze</code> read the text in an image with the <code>tesseract</code> program (Debian
+package <code>tesseract-ocr</code>, English). It is optional: without it, an image is not read (&quot;not
+available right now&quot;) and text is checked as before.</p>
+<ul>
+<li>One image at a time on the whole bot, with a short queue (four waiting): under load a request
+is told to try again shortly rather than piling up.</li>
+<li>An image must be a PNG, JPEG, WebP or GIF (first frame) of at most 8 MB and 3000 × 3000
+pixels; the size is checked from the header before the image is decoded. At most three images
+per request, and the text found is cut at 4000 characters.</li>
+<li>The image is downloaded from Discord's CDN (and from nowhere else), re-encoded to a grey PNG in
+a temporary file that is deleted right after, and read by <code>tesseract</code> (no shell, 10 seconds at
+most, killed when it hangs). Neither the image nor the text it contains is stored or logged.</li>
+<li><code>/scanner analyze</code> shows the text found in a &quot;Text in image&quot; field (cut at 600 characters).</li>
+</ul>
+<h2 id="7-domain-lists">7. Domain lists</h2>
+<p>The threat lists and the adult-site lists are plain domain lists or hosts files downloaded over
+https from the URLs in the <a href="../reference/configuration.html#scanner">config file</a>. Each list is
+cached in the data directory and loaded at startup, so the scanner works right away after a
+restart, even offline. A new download replaces the cache only when it parses to at least one
+domain: an empty download, an HTML error page or garbage keeps the previous list. The
+in-memory index is swapped atomically, so the scanner never waits for an update.</p>

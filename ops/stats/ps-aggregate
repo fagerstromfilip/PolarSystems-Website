@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Daily job: count distinct visitors per host and page views per path for finished days,
+append them to daily.csv / pages.csv, and delete the raw lines. Visitors are hashed with a random
+salt that exists only in memory for one day and is never written anywhere."""
+import argparse, csv, hashlib, os, subprocess, time, datetime, collections
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--log", default="/var/log/ps-stats/visits.log")
+    a.add_argument("--dir", default="/var/lib/ps-stats")
+    a.add_argument("--today", default=str(datetime.date.today()))
+    a.add_argument("--no-reopen", action="store_true")
+    o = a.parse_args()
+    work = o.log + ".work"
+    if not os.path.exists(work):  # a leftover .work (crashed run) is processed first
+        if not os.path.exists(o.log):
+            return
+        os.rename(o.log, work)
+        os.close(os.open(o.log, os.O_CREAT | os.O_WRONLY, 0o640))
+        os.chmod(o.log, 0o640)
+        if not o.no_reopen:  # make nginx write to the fresh file
+            subprocess.run(["systemctl", "kill", "--kill-whom=main", "-s", "USR1", "nginx"], check=True)
+            time.sleep(2)
+    days, keep = collections.defaultdict(list), []
+    with open(work, errors="replace") as f:
+        for line in f:
+            p = line.rstrip("\n").split("\t", 4)
+            if len(p) != 5:
+                continue
+            (keep if p[0] >= o.today else days[p[0]]).append(p)
+    if keep:  # today's lines stay raw until their day is over
+        with open(o.log, "a") as f:
+            f.writelines("\t".join(p) + "\n" for p in keep)
+    os.makedirs(o.dir, mode=0o750, exist_ok=True)
+    with open(os.path.join(o.dir, "daily.csv"), "a", newline="") as d, \
+         open(os.path.join(o.dir, "pages.csv"), "a", newline="") as g:
+        dw, gw = (csv.writer(x, lineterminator="\n") for x in (d, g))
+        for day in sorted(days):
+            salt = os.urandom(16)  # fresh per day, discarded when this loop turn ends
+            vis, views, pages = collections.defaultdict(set), collections.Counter(), collections.Counter()
+            for _, host, path, net, ua in days[day]:
+                h = hashlib.sha256(salt + f"{net}\t{ua}".encode()).digest()
+                vis[host].add(h); vis["*"].add(h)
+                path = ("/" + path.strip("/")).removesuffix(".html").removesuffix("/index") or "/"
+                views[host] += 1; views["*"] += 1; pages[host, path[:120]] += 1
+            for host in sorted(vis):
+                dw.writerow([day, host, len(vis[host]), views[host]])
+            for (host, path), n in pages.most_common(200):
+                gw.writerow([day, host, path, n])
+    os.chmod(os.path.join(o.dir, "daily.csv"), 0o640); os.chmod(os.path.join(o.dir, "pages.csv"), 0o640)
+    os.remove(work)
+
+main()

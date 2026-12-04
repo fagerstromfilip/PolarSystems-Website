@@ -1,0 +1,68 @@
+<!--
+title: Contact PolarSystems support
+description: Write to PolarSystems support from this page: questions, bugs, ideas and private security reports. Replies come from support@polarsystems.net.
+-->
+<header class="page-head">
+<div class="wrap">
+<h1>Write to support</h1>
+<p class="lede">Questions, bugs and ideas. Fill in the form and it lands in the support mailbox. I read every message myself, usually within a few days.</p>
+</div>
+</header>
+<div class="wrap">
+<div class="split">
+<div>
+<form class="cform" id="cform" method="post" action="/contact/send" aria-labelledby="cf-title">
+<h2 id="cf-title">Your message</h2>
+<p class="field"><label for="cf-email">Your email</label>
+<span class="hint" id="cf-email-hint">Replies go here. Nothing else is sent to it.</span>
+<input id="cf-email" name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="cf-email-hint"></p>
+<fieldset class="field">
+<legend>Topic</legend>
+<div class="choices">
+<label class="choice"><input type="radio" name="topic" value="question" required checked> Question</label>
+<label class="choice"><input type="radio" name="topic" value="bug"> Bug</label>
+<label class="choice"><input type="radio" name="topic" value="feature"> Feature idea</label>
+<label class="choice"><input type="radio" name="topic" value="security"> Security issue</label>
+<label class="choice"><input type="radio" name="topic" value="other"> Other</label>
+</div>
+</fieldset>
+<p class="note note-warn" id="cf-security">Security issue? Describe it here, privately, but never include passwords, bot tokens or other secrets. See the <a href="/security">security policy</a>.</p>
+<fieldset class="field" id="cf-products">
+<legend>Product <span class="muted">(at least one)</span></legend>
+<div class="choices">
+<label class="choice"><input type="checkbox" name="products" value="polarbot"> PolarBot</label>
+<label class="choice"><input type="checkbox" name="products" value="polarmanager"> PolarManager</label>
+<label class="choice"><input type="checkbox" name="products" value="polarscript"> PolarScript</label>
+<label class="choice"><input type="checkbox" name="products" value="polarbridge"> PolarBridge</label>
+<label class="choice"><input type="checkbox" name="products" value="polarinstall"> PolarInstall</label>
+<label class="choice"><input type="checkbox" name="products" value="polarapi"> PolarAPI</label>
+<label class="choice"><input type="checkbox" name="products" value="website"> The websites</label>
+<label class="choice"><input type="checkbox" name="products" value="other"> Other or not sure</label>
+</div>
+</fieldset>
+<p class="field"><label for="cf-version">Version <span class="muted">(optional)</span></label>
+<input id="cf-version" name="version" type="text" maxlength="40" placeholder="0.4.0" autocomplete="off"></p>
+<p class="field"><label for="cf-subject">Subject</label>
+<input id="cf-subject" name="subject" type="text" required maxlength="120"></p>
+<p class="field"><label for="cf-message">Describe the problem</label>
+<span class="hint" id="cf-message-hint">What happened, what you expected, and the steps to reproduce it.</span>
+<textarea id="cf-message" name="message" rows="9" required maxlength="5000" aria-describedby="cf-message-hint"></textarea></p>
+<p class="hp" aria-hidden="true"><label for="cf-website">Leave empty</label>
+<input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off"></p>
+<p><button class="btn" type="submit">Write to support</button></p>
+</form>
+<p class="mailto-fallback">Form not working? Email <a href="mailto:support@polarsystems.net">support@polarsystems.net</a>, or <a href="mailto:contact@polarsystems.net">contact@polarsystems.net</a> for anything that is not support.</p>
+</div>
+<aside class="aside" aria-labelledby="other-h">
+<h2 id="other-h">Other ways</h2>
+<p><strong>Not support?</strong> Press, privacy and data requests go to <a href="mailto:contact@polarsystems.net">contact@polarsystems.net</a>.</p>
+<p><strong>Security issue?</strong> Use this form or follow the <a href="/security">security policy</a>. Never in a public issue.</p>
+<p><strong>In public:</strong> the <a href="https://discord.gg/JUjhp4tD4j">Discord</a> for help and news, and <a href="https://github.com/fagerstromfilip/PolarSystems/issues">GitHub issues</a> for bugs.</p>
+</aside>
+</div>
+<div class="prose">
+<h2 id="after">What happens to your message</h2>
+<p>Your email address and message go into the support mailbox. You get one automatic confirmation from no-reply@polarsystems.net (at most one per address per day), and replies come from support@polarsystems.net.</p>
+<p>The website itself does not store what you send and sets no cookies. The mailbox keeps the conversation for 12 months after the last message, then deletes it (security reports: 24 months). It is used only to answer you, which is our legitimate interest. Please do not send passwords, bot tokens or ID documents. See the <a href="/privacy#email">privacy policy</a> for your rights.</p>
+</div>
+</div>

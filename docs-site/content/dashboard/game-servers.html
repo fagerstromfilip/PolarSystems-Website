@@ -1,0 +1,10 @@
+<!--
+title: Manage game servers from the dashboard
+description: See the game servers PolarManager runs, with state and player count, read their latest log lines with secrets masked, and start or stop them.
+-->
+<h1 id="game-servers">Game servers</h1>
+<p>Lists the game servers PolarManager runs, with their state and player count. Open one to see its latest log lines (secrets are masked; <em>Refresh</em> reloads them, no script needed) and, if you have the game-admin role for it, <em>Start</em>, <em>Stop</em> and <em>Restart</em>. These ask for a passkey or authenticator app again, and are recorded in the site's audit log and in PolarManager's.</p>
+<p>The person who runs the site gives the game-admin role (for all game servers or one) and needs your account to have a passkey or authenticator app first.</p>
+<h2 id="the-testing-site">The testing site</h2>
+<p><code>dash-testing.polarsystems.net</code> shows state and logs but cannot start, stop or restart anything: the buttons are off, with a note saying why.</p>
+<p>If PolarManager is down, the page says so and nothing is changed. An action with no answer in time may still complete: check the state with <em>Refresh</em>.</p>

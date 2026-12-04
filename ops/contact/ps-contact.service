@@ -1,0 +1,41 @@
+[Unit]
+Description=PolarSystems contact form backend (127.0.0.1:8795)
+After=network.target postfix.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/polarsystems/ps-contact
+User=ps-contact
+Group=ps-contact
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1 ::1
+MemoryMax=96M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

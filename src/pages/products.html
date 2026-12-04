@@ -1,0 +1,111 @@
+<!--
+title: Products: PolarBot, PolarManager and more — PolarSystems
+description: The seven parts of PolarSystems, what each does and its honest status: PolarBot, PolarManager, PolarInstall, PolarBridge, PolarScript, PolarAPI, websites.
+-->
+<header class="page-head">
+<div class="wrap">
+<h1>Seven parts, each with one job</h1>
+<p class="lede">PolarSystems is split into small parts that each do one thing. Here is what every part does, what it needs and how finished it is.</p>
+<ul class="legend" aria-label="Status legend">
+<li class="status status-prod">In production</li>
+<li class="status status-test">Testing</li>
+<li class="status">Planned</li>
+</ul>
+</div>
+</header>
+<div class="wrap">
+
+<section class="product" id="polarbot" aria-labelledby="h-polarbot">
+<div class="product-head"><h2 id="h-polarbot">PolarBot</h2><span class="status status-prod">In production, v0.4.0</span></div>
+<div class="product-body">
+<div>
+<p>A Discord moderation bot. One running program serves any number of Discord servers. It scores every new and edited message in the channels you scan from 0 to 100 for scams and spam. The score is computed locally in about a millisecond from the message's links, its text and the author's behaviour.</p>
+<p>When a message looks like a scam, PolarBot posts a card for moderators in the log channel with <strong>Scam</strong>, <strong>Not scam</strong> and <strong>Undo</strong> buttons. Moderators have the final say. Confirmed scam domains go on the Discord server's block list. Adult-site links are a separate rule that never applies in age-restricted channels.</p>
+<p>PolarBot never fetches a link from a message. It talks only to Discord and to public domain lists.</p>
+<p class="note">You do not need to host PolarBot yourself. A <a href="/polarbot/hosted">hosted PolarBot</a> is coming; there is no invite link yet, so <a href="/community">join the Discord</a> for news. Self-hosting stays an option.</p>
+<p><a href="/polarbot">Commands, data handling and what is coming</a></p>
+</div>
+<div class="aside">
+<h3>Needs</h3>
+<ul><li>Java 21 or newer</li><li>About 200–400 MB of RAM</li><li>A Discord application with a bot token</li></ul>
+<h3>Testing builds</h3>
+<p>0.5.0 and 0.6.0 are in testing and not released. See <a href="/polarbot#coming">what they add</a>.</p>
+</div>
+</div>
+</section>
+
+<section class="product" id="polarmanager" aria-labelledby="h-polarmanager">
+<div class="product-head"><h2 id="h-polarmanager">PolarManager</h2><span class="status status-prod">In production on Linux</span></div>
+<div class="product-body">
+<div>
+<p>PolarManager runs on the machine that hosts your game servers. It starts, stops and restarts them as systemd units, so they behave like any other service on the system.</p>
+<p>Through PolarBot it relays chat between a game server and a Discord channel. When a moderator bans, kicks, warns or mutes someone, PolarManager enforces it everywhere that person is linked.</p>
+<p>You drive it from Discord with commands such as <code>/setup log_channel:#mod-log</code>, <code>/server setup</code>, <code>/server start game:mc1</code> and <code>/server status</code>.</p>
+</div>
+<div class="aside">
+<h3>Needs</h3>
+<ul><li>Linux with systemd 250 or newer</li><li>PolarBot, installed with PolarInstall</li></ul>
+<h3>Planned</h3>
+<p>Pairing PolarManager with PolarBot through a one-time code. It is not in the tools yet.</p>
+</div>
+</div>
+</section>
+
+<section class="product" id="polarinstall" aria-labelledby="h-polarinstall">
+<div class="product-head"><h2 id="h-polarinstall">PolarInstall</h2><span class="status status-prod">In production</span></div>
+<div class="product-body">
+<div>
+<p>A one-line installer. It installs PolarBot everywhere and, on Linux, PolarManager too. It checks your system, downloads a pinned Java runtime and <code>polarinstall.jar</code>, verifies each against its SHA-256 checksum and then runs it. Nothing runs that does not match its checksum.</p>
+<p>You can read the script before you run it, and <code>--plan</code> prints the exact commands it would run without changing anything.</p>
+<p><a href="/download">Install steps and verification</a></p>
+</div>
+<div class="aside">
+<h3>Runs on</h3>
+<ul><li>Windows 10 and 11, 64-bit</li><li>macOS</li><li>Linux with systemd 250 or newer</li></ul>
+<p>ARM builds are in progress.</p>
+</div>
+</div>
+</section>
+
+<section class="product" id="polarbridge" aria-labelledby="h-polarbridge">
+<div class="product-head"><h2 id="h-polarbridge">PolarBridge</h2><span class="status status-test">Testing</span></div>
+<div class="product-body">
+<div>
+<p>A plugin or mod that sits inside a Minecraft server or proxy. It talks to PolarManager on the same machine over loopback only, which is how chat relay and moderation reach the game.</p>
+</div>
+<div class="aside">
+<h3>Keep in mind</h3>
+<p>Never expose PolarBridge's port to the network. It is meant for loopback only.</p>
+</div>
+</div>
+</section>
+
+<section class="product" id="polarscript" aria-labelledby="h-polarscript">
+<div class="product-head"><h2 id="h-polarscript">PolarScript</h2><span class="status status-test">Testing</span></div>
+<div class="product-body">
+<div>
+<p>A Lua addon inside a Stormworks dedicated server. It lets PolarManager talk to the server and control it, the same way PolarBridge does for Minecraft.</p>
+</div>
+</div>
+</section>
+
+<section class="product" id="polarapi" aria-labelledby="h-polarapi">
+<div class="product-head"><h2 id="h-polarapi">PolarAPI</h2><span class="status">Planned</span></div>
+<div class="product-body">
+<div>
+<p>A shared interface across the Polar parts, so integrations stay predictable as the project grows. Nothing to install yet.</p>
+</div>
+</div>
+</section>
+
+<section class="product" id="sites" aria-labelledby="h-sites">
+<div class="product-head"><h2 id="h-sites">Websites, docs and accounts</h2><span class="status status-test">Partly live</span></div>
+<div class="product-body">
+<div>
+<p>This website, the <a href="{{DOCS_URL}}/">documentation site</a> and the account site. The sites are static. For now, accounts only provide the theme cookie that remembers light or dark mode.</p>
+<p>Accounts and a dashboard for Discord server settings are coming. They are not live yet.</p>
+</div>
+</div>
+</section>
+
+</div>

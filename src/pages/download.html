@@ -1,0 +1,71 @@
+<!--
+title: Download PolarBot: install in one command — PolarSystems
+description: Install PolarBot, and PolarManager on Linux, with one command on Windows 10/11, macOS or Linux. Every download is checked against SHA-256.
+-->
+<header class="page-head">
+<div class="wrap">
+<h1>Download and install</h1>
+<p class="lede">PolarInstall sets up PolarBot on Windows, macOS and Linux, and PolarManager on Linux. One command, and nothing runs unless it matches its checksum.</p>
+<p class="note">Only want the Discord bot? You will not have to install anything once the <a href="/polarbot/hosted">hosted PolarBot</a> opens. It has no invite link yet; <a href="/community">join the Discord</a> for news.</p>
+</div>
+</header>
+<div class="wrap">
+<div class="split">
+<div class="prose">
+<h2 id="before">Before you start</h2>
+<ol>
+<li><strong>Back up your server data.</strong> PolarInstall is careful, but a backup is always the first step.</li>
+<li><strong>Create a Discord application</strong> in the Discord developer portal and add a bot to it.</li>
+<li><strong>Copy the bot token.</strong> The installer asks for it in a hidden prompt, so it never shows on screen.</li>
+</ol>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Windows 10 or 11, 64-bit</li>
+<li>macOS</li>
+<li>Linux with systemd 250 or newer (needed for PolarManager)</li>
+<li>About 200–400 MB of free RAM for PolarBot</li>
+</ul>
+<p>The installer downloads its own pinned Java runtime, so you do not need to install Java first. ARM builds are in progress.</p>
+</div>
+<div>
+<h2 id="install">Install</h2>
+<figure class="cmd">
+<figcaption>macOS and Linux</figcaption>
+<pre><code>curl -fsSL {{GET_URL}}/install.sh | sh</code></pre>
+</figure>
+<figure class="cmd ps">
+<figcaption>Windows, in PowerShell opened as Administrator</figcaption>
+<pre><code>[Net.ServicePointManager]::SecurityProtocol='Tls12'; irm {{GET_URL}}/install.ps1 | iex</code></pre>
+</figure>
+<p class="muted">Direct links: <a href="{{GET_URL}}/install.sh">install.sh</a> and <a href="{{GET_URL}}/install.ps1">install.ps1</a>.</p>
+</div>
+</div>
+
+<div class="prose">
+<h2 id="what-it-does">What the installer does</h2>
+<ol>
+<li>Checks that your system is supported.</li>
+<li>Downloads a pinned Java runtime and <code>polarinstall.jar</code>.</li>
+<li>Verifies each download against its SHA-256 checksum. If a checksum does not match, it stops.</li>
+<li>Runs <code>polarinstall.jar</code>, which asks for your bot token and sets up PolarBot, plus PolarManager on Linux.</li>
+</ol>
+<p>The docs site has a manual install guide and a full list of what PolarInstall touches on your system: <a href="{{DOCS_URL}}/">open the docs</a>.</p>
+
+<h2 id="read-first">Read the script first</h2>
+<p>Piping a script into a shell asks for trust. You do not have to give it blindly. Download the script, read it, then run it:</p>
+<pre><code>curl -fsSLO {{GET_URL}}/install.sh
+less install.sh
+sh install.sh</code></pre>
+<p>To see exactly which commands it would run, without changing anything:</p>
+<pre><code>sh install.sh --plan</code></pre>
+
+<h2 id="verify">Verify a release by hand</h2>
+<p>Every release file has a SHA-256 checksum in SHA256SUMS. Download the file and the list from the release, then compare:</p>
+<pre><code>sha256sum --check --ignore-missing SHA256SUMS</code></pre>
+<p>On macOS use <code>shasum -a 256 -c --ignore-missing SHA256SUMS</code>. On Windows, <code>Get-FileHash</code> in PowerShell prints the hash to compare by eye.</p>
+<p>Release notes and files are also on <a href="https://github.com/fagerstromfilip/PolarSystems/releases">GitHub releases</a>, and every change is in the <a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/CHANGELOG.md">changelog</a>.</p>
+
+<h2 id="next">After installing</h2>
+<p>Invite the bot to your Discord server, set a log channel with <code>/setup log_channel:#mod-log</code> and choose which channels to scan. The <a href="/docs#first-steps">first steps</a> in the reference cover it. Stuck? Ask in the <a href="https://discord.gg/JUjhp4tD4j">Discord community</a>.</p>
+</div>
+</div>

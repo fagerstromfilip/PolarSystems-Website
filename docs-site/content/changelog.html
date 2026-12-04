@@ -1,0 +1,199 @@
+<!--
+title: PolarBot changelog: every release and change
+description: All notable changes to PolarBot, release by release. The format follows Keep a Changelog and versions follow Semantic Versioning.
+-->
+<h1 id="changelog">Changelog</h1>
+<p>All notable changes to PolarBot. The format follows <a href="https://keepachangelog.com/en/1.1.0/" rel="noopener noreferrer">Keep a Changelog</a> and versions follow <a href="https://semver.org/" rel="noopener noreferrer">Semantic Versioning</a> (before 1.0, a minor bump may change behaviour).</p>
+<p>Every release gets an entry here before it is deployed. The bot shows its version, commit and build date in <code>/about</code> and in the startup log, and announces a new version in each server's log channel.</p>
+<h2 id="unreleased">[Unreleased]</h2>
+<p>The first feature release on Kotlin: channel tools, raid mode, moderator notes, your own scam phrases, a weekly report, <code>/check</code> for everyone with reading of screenshots, and a &quot;log everything&quot; mode.</p>
+<p><strong>Before you update:</strong> this release adds database migration <code>0009_v050.sql</code>. <strong>PolarBot 0.4.0 cannot start on a migrated database</strong>, so going back to 0.4.0 needs the database backup <code>install.sh</code> makes before installing 0.5.0, together with <code>polarbot.jar.prev</code> (see the rollback page on docs.polarsystems.net). <code>install.sh</code> keeps only the 10 newest backups: copy that one somewhere safe. <strong>Optional:</strong> <code>sudo apt install tesseract-ocr</code> on the server lets <code>/check</code> and <code>/scanner analyze</code> read the text in screenshots (the English data is part of the package); restart PolarBot afterwards. Without it everything works on text only.</p>
+<h3 id="added">Added</h3>
+<ul>
+<li>
+<p><strong><code>/purge amount: [user:] [contains:] [bots:]</code></strong> (Moderator): deletes up to <code>amount</code> (1 to 100) of the newest messages in the channel, optionally only a user's, only those containing some text, or only bots'. It looks through the latest 500 messages; pinned messages and messages older than 14 days are never deleted (Discord cannot bulk delete those) and you are told how many were skipped. The audit log and the log channel (level 2 or higher) record who did it and how many, never the deleted text; nothing is stored.</p>
+</li>
+<li>
+<p><strong><code>/slowmode seconds: [channel:]</code></strong> (Moderator): 0 to 21600 seconds.</p>
+</li>
+<li>
+<p><strong><code>/lock [channel:] [reason:] [server:]</code> and <code>/unlock [channel:] [server:]</code></strong> (Moderator): stop <code>@everyone</code> from sending messages, creating threads and adding reactions in a channel, or with <code>server:True</code> in every text, announcement, forum and media channel PolarBot can manage. Moderator-level roles and the bot keep access. What the permissions were is stored, and <code>/unlock</code> puts it back exactly, also after a restart. <code>/unlock server:True</code> restores only what a server lock locked; channels locked one by one stay locked until you unlock them. Voice channels are not locked.</p>
+</li>
+<li>
+<p><strong>Raid mode</strong> (<code>/raid on|off|status|settings</code>): PolarBot alerts the staff role in the log channel (also at log level 0) when 10 or more members join within 60 seconds; accounts younger than 7 days count double. <code>/raid settings joins: window: auto-lock:</code> changes the numbers (Admin). <strong>Locking the server automatically is off by default</strong>: the alert then has <em>Lock server</em> and <em>Dismiss</em> buttons; with <code>auto-lock:True</code> the server is locked at once and the alert has <em>End raid mode</em>. <code>/raid on</code> and <code>/raid off</code> (Moderator) switch it by hand. Ending raid mode restores the channels it locked. Raid mode survives a restart.</p>
+</li>
+<li>
+<p><strong>Moderator notes</strong> (<code>/note add|list|remove</code>, Moderator): notes of up to 1000 characters about a member, shown in <code>/lookup</code> (count and the three latest). <strong>New personal data</strong>: a note is kept 180 days like the punishment history, the member can see notes about them with <code>/privacy my-data</code>, and they are not deleted on request earlier because they are moderator records. The log channel gets the note's id, not its text.</p>
+</li>
+<li>
+<p><strong>Your own scam phrases</strong> (<code>/scanner phrase add text: weight:</code>, <code>remove</code>, <code>list</code>, Admin): up to 50 per server, weight 1 (a little) to 5 (as much as the strongest built-in phrase). They only add to a score (together at most as much as one critical phrase, so a custom phrase alone does not reach the default log threshold of 60) and are matched like the built-in ones (whole words, ignoring case, punctuation and look-alike letters). A phrase needs a word of at least 4 characters or two words, and cannot equal a built-in phrase.</p>
+</li>
+<li>
+<p><strong>Weekly report</strong> (<code>/config weekly-report enabled:</code>, Admin, on by default): every Monday at 09:00 UTC an embed in the log channel with last week's counts: messages flagged and acted on, punishments (bans, unbans, kicks, timeouts, warnings) by kind and by moderator, notes added and raids detected, compared with the week before. Counts only, never message text. Needs a log channel and log level 1 or higher (log everything counts as 10).</p>
+</li>
+<li>
+<p><strong><code>/check text: image:</code></strong> and the message command <strong>Check with PolarBot</strong>, open to everyone, also in DMs with the bot and (with user install) anywhere: rates a text or a screenshot with the scanner's rules and tells only you, in plain words, how likely it is a scam, why and what to do. It uses no server's settings, lists or phrases. Five uses a minute per person. Nothing you send is stored.</p>
+</li>
+<li>
+<p><strong>Reading screenshots</strong> (needs the <code>tesseract-ocr</code> package): <code>/check</code> and <code>/scanner analyze</code> read the text in an image and check it too; <code>/scanner analyze</code> shows it in a &quot;Text in image&quot; field. One image is read at a time on the whole bot (a few more wait, then &quot;try again shortly&quot;), at most 8 MB and 3000 x 3000 pixels, up to three images per request, 10 seconds each. The live scanner does not read images. The image and its text are not stored or logged.</p>
+</li>
+<li>
+<p><strong><code>/config log-everything enabled:</code></strong> (Admin, off by default): logs at level 10 whatever the log level is, and also posts the full text of every message and edit (long messages over up to four embeds), attachment names, sizes and links, embeds, stickers and polls, PolarBot's own messages and actions, and the name, channel and IDs (never the contents) of every other Discord event. It never logs the log channel itself and never pings. <strong>It produces a lot of posts and copies your members' messages into the log channel</strong>: keep that channel staff-only and say so in your server's privacy notice. When posts pile up the oldest are dropped. Messages from other bots or webhooks without any text (embed-only posts, such as another logging bot's log) are skipped, so two logging bots cannot copy each other forever.</p>
+</li>
+<li>
+<p><code>/help</code> lists the new commands, <code>/help topic:</code> Permission levels names them, <code>/privacy info</code> mentions <code>/check</code> and log everything. The documentation site has pages for all of this.</p>
+</li>
+<li>
+<p><strong>PolarInstall</strong>, an installer that needs nothing installed first: one line in a terminal (<code>curl -fsSL {{GET_URL}}/install.sh | sh</code> on macOS and Linux, a PowerShell line on Windows 10/11 as Administrator) downloads a pinned Java runtime and the installer, checks them against SHA-256 sums, and installs PolarBot as a service that starts with the computer (a systemd unit on Linux, a LaunchDaemon on macOS, a Scheduled Task on Windows); PolarManager can be chosen on Linux. A menu (Recommended, Everything, Custom, Express, Plan), <code>--plan</code> (prints the commands, changes nothing), <code>--components</code>/<code>--token-file</code>/<code>--yes</code> for unattended installs, <code>--uninstall [--purge]</code>. Releases are built by CI on a <code>v*</code> tag and mirrored to get.polarsystems.net. The token is never on a command line; on macOS and Windows it is stored as a file readable only by the service account and administrators (not encrypted); on Linux it is encrypted with <code>systemd-creds</code>. Releases are checked with SHA-256 sums; signatures are still to come. See the documentation site, <em>PolarInstall</em>.</p>
+</li>
+<li>
+<p><code>deploy/install.sh</code> and <code>deploy/polarmanager/install.sh</code> (Linux) gained <code>--token-file</code>, <code>--no-oauth</code> (the OAuth credentials become optional), <code>--config-template</code>, <code>--uninstall [--purge]</code> and a fallback to a bundled Java runtime in <code>/opt/polarsystems/jre</code> when <code>/usr/bin/java</code> is older than 21; behaviour without the new options is unchanged. New <code>deploy/linux/deps.sh</code>, <code>deploy/macos/install.sh</code> and <code>deploy/windows/install.ps1</code>.</p>
+</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li><code>/scanner analyze</code> now reads an attached image for text (when <code>tesseract-ocr</code> is installed) instead of checking only its file name and type.</li>
+<li>The <code>/help</code> overview shows the Fun commands on one line so that the whole list fits in one message.</li>
+</ul>
+<h3 id="known-limits">Known limits</h3>
+<ul>
+<li><code>/purge</code> never deletes messages older than 14 days or pinned ones. <code>/purge</code>, <code>/slowmode</code>, <code>/lock</code> and raid mode are recorded in the audit log and the log channel but not in <code>/modlog</code> or <code>/lookup</code>.</li>
+<li>The weekly report is claimed before it is posted: if Discord refuses the post, that week's report is lost rather than sent twice.</li>
+<li>Custom scam phrases are matched with look-alike letters folded (full-width and similar forms) but not across alphabets: a Cyrillic &quot;а&quot; does not match a Latin &quot;a&quot;.</li>
+<li>Image reading is English only and one image at a time; a very busy bot answers &quot;try again shortly&quot;.</li>
+</ul>
+<h2 id="060-in-development">0.6.0 (in development)</h2>
+<p>Not released yet: these items are in the unreleased build on TESTING and come after the 0.5.0 items above. Welcome messages, role menus, tickets and a public status page.</p>
+<p><strong>Before you update:</strong> this release adds database migration <code>0010_v060.sql</code> (welcome settings, role menus and tickets); going back to 0.5.0 needs the database backup <code>install.sh</code> makes. <strong>If you use the web server behind nginx, copy the new site file <code>deploy/nginx-bot.polarsystems.net.conf</code> and reload nginx once</strong> (see the install page for command visibility); without it <code>/status</code> answers 404 from nginx, everything else keeps working.</p>
+<h3 id="added-1">Added</h3>
+<ul>
+<li><strong>Welcome messages</strong> (<code>/welcome set channel: message:</code>, <code>test</code>, <code>off</code>, <code>autorole role:</code>, <code>autorole-off</code>, Admin): posts your text (up to 1000 characters, with <code>{user}</code>, <code>{server}</code> and <code>{count}</code>) when a member joins and can give new members a role. Only the new member is mentioned, and only when the text uses <code>{user}</code>. Bots are skipped, and nothing is posted or given while raid mode is on. The auto-role needs Manage Roles, must be below PolarBot's own role and cannot be a role with a powerful permission; a member in Membership Screening gets the message at once and the role once they pass it. Server settings, no member data.</li>
+<li><strong>Role menus</strong> (<code>/rolemenu create channel: title: [description:]</code>, <code>add message: role: [label:] [emoji:]</code>, <code>remove message: role:</code>, Admin): a message with one button per role (up to 25). A member presses a button to get that role and again to give it up; only that role changes and only they see the answer. Roles at or above PolarBot's, from integrations or with a powerful permission are refused when added and checked again whenever a press adds a role; pressing is limited to once every 3 seconds per member; roles you add must be below your own highest role (the owner can add any); changes carry an audit log reason.</li>
+<li><strong>Tickets</strong> (<code>/ticket panel channel:</code> Admin, <code>/ticket close [reason:]</code> the opener or a Moderator, <code>/ticket add user:</code> Moderator): a panel with an <strong>Open a ticket</strong> button; a press makes a private thread <code>ticket-&lt;name&gt;</code>, adds the member and pings the moderator role (<code>/scanner mod-role</code>) once. One open ticket per member and server. Closing archives and locks the thread; opening and closing are in the log channel (level 2 or higher) without message content; deleting a thread by hand closes its ticket. PolarBot needs Create Private Threads, Manage Threads and Send Messages in Threads in the panel's channel. <strong>New personal data</strong>: the opener's ID, the thread and the times (and the close reason), deleted 180 days after the ticket was closed and listed by <code>/privacy my-data</code>; the conversation itself is never stored.</li>
+<li><strong>Status page</strong>: <code>https://bot.polarsystems.net/status</code> and <code>/status.json</code> show the version, release channel, uptime, number of servers, gateway ping and start time. No names and no personal data; cacheable for 30 seconds. The web server now also starts when the config has a <code>[web]</code> section but no OAuth credentials (then only <code>/status</code>, <code>/status.json</code> and <code>/healthz</code> work; the OAuth callback answers 503).</li>
+</ul>
+<h3 id="changed-1">Changed</h3>
+<ul>
+<li><code>/help</code>, <code>/privacy info</code>, <code>/privacy my-data</code> and <code>/help topic:</code> Permission levels and Privacy mention the new commands and tickets. <code>/ticket</code> is visible to everyone (members close their own ticket); its <code>panel</code> and <code>add</code> subcommands are refused by PolarBot's level check.</li>
+</ul>
+<h3 id="known-limits-1">Known limits</h3>
+<ul>
+<li>Channel-level permission overwrites of a role menu's roles are not checked.</li>
+<li>A ticket that auto-archived and was never closed stays open until closed with <code>/ticket close</code>; deleting the panel's channel closes its open tickets.</li>
+<li>A ticket thread that Discord archived because nobody wrote in it for a week cannot be locked by PolarBot any more: <code>/ticket close</code> still records the close but the thread stays as it is. A ticket thread deleted while PolarBot was offline is closed when its member next presses the button.</li>
+</ul>
+<h2 id="070-in-development">0.7.0 (in development)</h2>
+<p>Not released yet. <strong>polarweb</strong>: accounts at <code>account.polarsystems.net</code>, the dashboard at <code>dash.polarsystems.net</code> and the docs search, with a TESTING twin. The dashboard needs PolarBot 0.7.0's internal API; the account site works without it.</p>
+<h3 id="added-2">Added</h3>
+<ul>
+<li><strong>PolarSystems accounts:</strong> sign up with an email address, sign in with a password, a passkey or an authenticator app, recovery codes, a list of sign-ins, linking your Discord account and your Minecraft and Stormworks accounts, a download of your data and account deletion. New personal data is listed on the Privacy page.</li>
+<li><strong>Dashboard:</strong> change PolarBot's settings for a Discord server (scanner lists, role levels and the welcome auto-role stay read-only in this version), and see, start, stop and restart game servers. The testing site cannot start or stop game servers.</li>
+<li><strong>Deployment:</strong> <code>deploy/deploy.sh server polarweb|polarweb-testing</code>, <code>deploy/polarweb/</code> (units, <code>install.sh</code> with <code>--testing</code>, <code>--reset</code>, <code>--uninstall [--purge]</code>, configs), nginx files for account, dash and their testing twins, and the owner steps in <code>docs/deploy.md</code> (&quot;Accounts and dashboard (polarweb)&quot;). New documentation pages: Accounts and dashboard, and Operations (polarweb, Email for polarweb).</li>
+</ul>
+<h2 id="040---2026-11-11">[0.4.0] - 2026-11-11</h2>
+<p>PolarBot and PolarManager are now written in Kotlin and run on Java 21 or newer instead of as a Rust binary. This is a port: the scanner, moderation, permissions, logging and the database work as in 0.3.2, and the same database file is used (all migrations carry over unchanged). Install: ship <code>polarbot.jar</code> with <code>deploy/deploy.sh</code> and run <code>sudo ./deploy/install.sh</code>. Roll back: put <code>polarbot.jar.prev</code> (or, for 0.3.x, the old binary and unit) back and restore the database backup; see the rollback page on docs.polarsystems.net.</p>
+<h3 id="changed-2">Changed</h3>
+<ul>
+<li><strong>Runs on Java.</strong> The server needs a Java 21+ runtime (<code>openjdk-25-jre-headless</code> on Debian). The unit is <code>deploy/polarbot-jvm.service</code>: the same sandbox as before except <code>MemoryDenyWriteExecute</code>, which the JVM's JIT cannot run with. <code>MemoryMax=1G</code> is unchanged. Memory use is about 200 to 400 MB instead of about 60 MB.</li>
+<li><strong>Install and update:</strong> <code>deploy/deploy.sh</code> builds <code>polarbot.jar</code> and <code>polarmanager.jar</code> on your workstation with <code>./gradlew</code> (nothing is compiled on the server) and <code>deploy/install.sh</code> installs them to <code>/opt/&lt;instance&gt;/polarbot.jar</code>, keeping the previous one as <code>polarbot.jar.prev</code>. The first install over a 0.3.x unit keeps that unit as <code>polarbot.service.rust</code>, and the Rust binary stays in <code>/opt/polarbot</code>, so 0.3.x can be restored. <code>install.sh</code> keeps only the 10 newest database backups: copy the first one it makes to a safe place, it is your last backup from the Rust version.</li>
+<li><strong>Scanner: more look-alike domains.</strong> A domain that needs a look-alike letter plus one typo to read as a brand of seven letters or more is now flagged (<code>dlsclord-gift.com</code> reads as <code>discord</code>). Shorter brands such as Apple or Steam keep the stricter rule, so ordinary words like &quot;stern&quot; are not flagged.</li>
+<li><strong>PolarManager</strong> ships as <code>polarmanager.jar</code> with the same protocol, database, config, tokens and systemd/polkit setup.</li>
+<li><strong>Roadmap:</strong> because the port is 0.4.0 and adds no features, the planned 0.4.0, 0.5.0 and 0.6.0 become 0.5.0, 0.6.0 and 0.7.0.</li>
+</ul>
+<h3 id="added-3">Added</h3>
+<ul>
+<li>Commands that were only on the rawhide and TESTING bots so far reach PolarBot: the Fun commands (<code>/ping</code> with its easter egg, <code>/8ball</code>, <code>/coinflip</code>, <code>/roll</code>, <code>/ship</code>, <code>/hug</code> and a dozen more; nobody is pinged), <code>/gif image: [caption:]</code> and the <strong>Make GIF</strong> message command (PNG, JPEG, WebP or GIF, up to 150 frames, processed in memory), and <code>/steal [from:] [caption:]</code> (a GIF of the newest image someone else posted in the channel). The Fun commands and the two GIF commands also work in DMs and with user install.</li>
+<li><strong>DNS health alert</strong> (<code>[dns_health]</code>, off by default): checks the local resolver (unbound, <code>127.0.0.1:5335</code>) every minute, including DNSSEC, and DMs the owner after three failed checks in a row and when it recovers. See <code>docs/dns-health.md</code>.</li>
+<li><strong>PolarBot TESTING:</strong> a second bot with its own Discord application runs next to PolarBot (unit <code>polarbot-testing</code>, own config and database); it runs rawhide, PolarBot runs the newest release tag.</li>
+</ul>
+<h3 id="known-differences-from-032">Known differences from 0.3.2</h3>
+<ul>
+<li>Integration events (Discord's GUILD_INTEGRATIONS) are no longer written to the server log at level 10, because the Java library used cannot subscribe to them.</li>
+<li>On a scanner card a press is also refused for 15 minutes after the card was handled even if updating the card failed, and <code>/scanner analyze</code> on a message in a private thread you cannot read is refused.</li>
+<li><code>polarbot export-training</code> with a configuration error exits with status 78, like the bot (it was 1).</li>
+<li>PolarManager: error texts differ, a connection over the limit is closed with WebSocket code 1013 instead of getting HTTP 503, and a request line over about 8 KiB gets 400 instead of 414.</li>
+</ul>
+<h2 id="032---2026-10-22">[0.3.2] - 2026-10-22</h2>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li><code>/privacy info</code> now also lists the one other piece of personal data PolarBot keeps: the user ID of the admin who ran <code>/perms authorize</code> for a server, kept until the authorization is revoked or PolarBot leaves.</li>
+</ul>
+<h3 id="security">Security</h3>
+<ul>
+<li>Updated the async runtime (tokio 1.54.0 → 1.54.1): 1.54.0 was withdrawn because of a race condition in its timers (RUSTSEC-2026-0384).</li>
+</ul>
+<h3 id="documentation">Documentation</h3>
+<ul>
+<li>docs.polarsystems.net: complete PolarBot documentation — how it works, a reference generated from the code (commands, configuration, credentials, files, database tables with their personal data and retention, log levels, exit codes), and manual guides for install, update, backup, rollback, uninstall and troubleshooting.</li>
+</ul>
+<h2 id="031---2026-10-21">[0.3.1] - 2026-10-21</h2>
+<h3 id="added-4">Added</h3>
+<ul>
+<li><strong>Critical scam phrases:</strong> a few phrases that almost only ever appear in scams (&quot;I accidentally reported you&quot;, &quot;your account will be disabled … verify&quot;, &quot;add my friend, he's Discord staff, he can unban you&quot;, &quot;verify your account to avoid a ban&quot;, &quot;Steam support … you were reported&quot;, &quot;I'm quitting CS, giving away my skins&quot;) now score at least 90 even without a link. When a message is clearly <em>about</em> a scam (a warning, a &quot;PSA&quot;, &quot;someone sent me…&quot;, or the phrase in quotes) they count as an ordinary scam phrase instead.</li>
+<li><strong>&quot;Move off Discord&quot; pattern:</strong> asking to continue on Snapchat/Telegram/WhatsApp (&quot;it's in my bio&quot;), &quot;texting from my alt because I'm shy&quot;, &quot;text me on my main account&quot;, &quot;saw you were online&quot; and links to a Discord user profile. One of these alone stays low (friends say &quot;add me on snap&quot;); two or more together reach the log threshold.</li>
+<li><strong>Adult-site links</strong> as their own category, separate from the scam score: <strong><code>/scanner nsfw-links action:</code></strong> Ignore, Log, Delete, or Delete and time out. Never applies in channels Discord marks age-restricted (threads follow their parent), and only logs in log-only mode. New servers: Delete; servers that already had PolarBot: Log. The domains come from a public adult-domain list (StevenBlack/hosts, porn extension), refreshed daily like the threat lists. Cards and <code>/scanner analyze</code> show &quot;Adult site link&quot; as its own reason, and <code>/scanner status</code> shows the setting.</li>
+<li><strong><code>/scanner analyze</code> explains itself:</strong> a &quot;Why&quot; section says in plain words what the strongest reasons mean (e.g. a lookalike of discord.com and the real address, or why moving you to Snapchat is a red flag; for a scam phrase without a link, what the same text would score with a suspicious link), and from the Elevated band a &quot;What to do&quot; line.</li>
+<li><strong><code>/config announcements-channel</code></strong> chooses the staff channel for PolarBot's &quot;updated to vX.Y.Z&quot; notices. Without one, PolarBot uses a channel named like &quot;staff-announcements&quot;, &quot;staff-news&quot;, &quot;mod-announcements&quot;, &quot;staff-updates&quot; or &quot;bot-updates&quot; where it can post, otherwise the log channel. <code>/config view</code> shows where the notices go.</li>
+<li>Support and data-protection contact <strong>contact@polarsystems.net</strong> in <code>/about</code>, <code>/help</code> and <code>/privacy info</code>.</li>
+</ul>
+<h3 id="changed-3">Changed</h3>
+<ul>
+<li>Update notices go to the staff announcements channel (see above) instead of always the log channel; still one notice per server and version.</li>
+<li><code>/help</code> texts updated for <code>/scanner nsfw-links</code> and <code>/config announcements-channel</code>.</li>
+</ul>
+<h2 id="030---2026-10-21">[0.3.0] - 2026-10-21</h2>
+<h3 id="added-5">Added</h3>
+<ul>
+<li><strong><code>/help</code></strong> lists the commands you can run here (by your <code>/perms</code> level; in DMs the DM commands), grouped with a one-line description and an example. <code>/help command:&lt;name&gt;</code> explains a command, its required level, every subcommand and option, with examples. <code>/help topic:</code> explains how the scanner works, the permission levels and privacy. Works in DMs.</li>
+<li><strong>Version info:</strong> <code>/about</code> and the startup log show the version, commit, build date and release channel.</li>
+<li><strong>Update notice:</strong> after an update, each server's log channel gets one &quot;PolarBot updated to vX.Y.Z&quot; message with that version's changelog (not for servers with log level 0; never twice for the same version).</li>
+<li><strong><code>/lookup user:&lt;member&gt;</code></strong> (Mod+): punishment history in this server for the last 180 days (counts per kind and the 5 most recent with date, moderator and reason), account age, join date, role count and highest role, the scanner's live activity for the user (messages tracked, flood, same link in several channels), and a <strong>risk band</strong> (Low / Elevated / High) computed on the spot with the reasons that produced it. Works for users who left (history only). Stores nothing.</li>
+<li><strong><code>/scanner analyze</code></strong> (Mod+): a dry run of the scanner with this server's lists and settings on pasted <code>text</code>, a <code>message</code> link from this server (only channels you can read), and up to three <code>attachment</code>s. Shows a 0–100 rating with a band, what the scanner <em>would</em> do under the current settings (log-only mode included), the reasons with their weights, the domains (risky ones marked) and one line per attachment. Nothing is stored, deleted or posted, and the flood/burst tracker is not fed.</li>
+<li><strong>&quot;Analyze with PolarBot&quot;</strong> message command (right-click a message → Apps, Mod+): the same dry run on that message, including forwarded text and attachments.</li>
+<li>Attachment checks in the dry run, from the file name and type only (nothing is downloaded): programs and installers (<code>.exe</code>, <code>.scr</code>, <code>.msi</code>, <code>.apk</code>, <code>.bat</code>, …), scripts (<code>.js</code>, <code>.vbs</code>, <code>.ps1</code>, <code>.hta</code>, …), double extensions (<code>photo.png.exe</code>) and a content type that contradicts the extension. Image content analysis (text in images, known-bad hashes, NSFW) comes in a later release.</li>
+<li><strong>Scanner counters</strong> in <code>/scanner status</code>: messages flagged and acted on today (UTC) and over the last 7 days. Only per-server daily totals are stored (no users, no content), kept for 30 days and deleted when the bot leaves the server.</li>
+</ul>
+<h3 id="changed-4">Changed</h3>
+<ul>
+<li><code>/scanner status</code> is easier to read: punishment and hacked-account settings say <em>(inactive: log-only mode)</em> while actions are off; only the channel list that matters for the channel mode is shown; empty lists collapse into one &quot;Exemptions and domain rules&quot; field; without a mod role it explains that cards ping no one and how to set one.</li>
+<li>Mods now see <code>/scanner</code> in their command list (for <code>/scanner analyze</code>); every settings subcommand still needs Admin.</li>
+</ul>
+<h2 id="020---2026-10-21">[0.2.0] - 2026-10-21</h2>
+<p>Deployed from commit <code>e6ee176</code>. The binary still reported <code>0.1.0</code>; version numbers in the binary start with 0.3.0.</p>
+<h3 id="added-6">Added</h3>
+<ul>
+<li><strong>Scam/spam scanner</strong> for every message in monitored channels, scored 0–100:
+<ul>
+<li>links: lookalike and Unicode-homoglyph domains (<code>dіscord.com</code>, <code>steamcommunlty.com</code>), punycode, IP links, shorteners, suspicious TLDs, deceptive masked links;</li>
+<li>content: scam phrases (leetspeak-aware), invites, mass mentions, <code>@everyone</code> attempts, new or just-joined accounts (only together with a link or scam phrase);</li>
+<li>behaviour: hacked-account bursts (the same link in 3+ channels within 120 s) and floods;</li>
+<li>two public threat lists (about 250 000 phishing domains), refreshed every 24 h;</li>
+<li>prior punishments.</li>
+</ul>
+</li>
+<li>Modlog <strong>cards</strong> with <em>Scam</em> / <em>Not scam</em> / <em>Undo</em> buttons; <em>Scam</em> blocks only the risky domains, <em>Not scam</em> lifts the punishment.</li>
+<li><code>/scanner</code> to configure thresholds, actions, channels, exempt roles and domain lists. Existing servers start in <strong>log-only</strong> mode; enable actions with <code>/scanner actions enabled:True</code>.</li>
+<li><strong>Log levels 0–10</strong> (<code>/config log-level</code>): from nothing to every gateway event, batched into the log channel.</li>
+<li><strong>Command visibility:</strong> after <code>/perms authorize</code>, each role sees exactly the commands its level allows.</li>
+<li><code>/privacy info</code> and <code>/privacy my-data</code>; <code>/about</code> and <code>/privacy</code> work in DMs.</li>
+<li><code>polarbot export-training</code> for anonymized training examples.</li>
+</ul>
+<h3 id="changed-5">Changed</h3>
+<ul>
+<li>English only (Swedish locale removed).</li>
+<li>Punishment history (bans, kicks, timeouts, warnings) is kept for 180 days, then deleted automatically.</li>
+</ul>
+<h3 id="security-1">Security</h3>
+<ul>
+<li>OAuth state signed with HMAC-SHA256, refresh tokens encrypted with AES-256-GCM; the OAuth callback is served only on <code>127.0.0.1:8787</code> behind nginx.</li>
+<li><code>install.sh</code> backs up the database and keeps the previous binary; config errors (e.g. missing intents) exit with status 78 and stop systemd restart loops.</li>
+</ul>
+<h2 id="010---2026-10-20">[0.1.0] - 2026-10-20</h2>
+<p>First Rust release, replacing the Python bot.</p>
+<h3 id="added-7">Added</h3>
+<ul>
+<li><code>/setup</code>, <code>/config</code>, <code>/perms</code> (role → permission level).</li>
+<li>Moderation: <code>/ban</code>, <code>/unban</code>, <code>/kick</code>, <code>/timeout</code>, <code>/untimeout</code>, <code>/warn</code>, <code>/warnings</code>, <code>/modlog</code>, with hierarchy checks and modlog posts.</li>
+<li><code>/about</code>.</li>
+<li>Hardened systemd unit, encrypted credentials, deploy and install scripts.</li>
+</ul>

@@ -1,0 +1,6 @@
+- What is logged: for each page view, only the date (no time), the site name, the page path (without anything after "?"), the first three parts of the IP address (IPv4 /24, IPv6 /48) and the browser's User-Agent text. Images, files, errors, search engines and monitoring robots are not logged.
+- How long: these raw lines are deleted within about 24 hours, at the latest after 2 days.
+- What is stored: per day and site, only a number of distinct visitors and a number of page views, plus views per page. Visitors are told apart with a random daily key that is thrown away, so nobody can be recognised on another day.
+- No cookie and no JavaScript: nothing is stored on or run in your device, and no third party is involved.
+- No raw IP address is ever stored: the last part of the address is cut off before anything is written.
+- How to ask: write to us (contact address on the contact page) for questions or to see this data; since nothing can be tied to a person, there is nothing personal to look up or delete.

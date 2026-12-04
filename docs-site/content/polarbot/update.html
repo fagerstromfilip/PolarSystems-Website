@@ -1,0 +1,87 @@
+<!--
+title: Update PolarBot safely
+description: Update PolarBot: get the new source, build the jar, back up the database, keep the old jar and start the new one, so you can always go back.
+-->
+<h1 id="update-polarbot">Update PolarBot</h1>
+<p>An update is: get the new source, build the jar, back up the database, keep the old jar, install
+the new one, start it. The database backup and the old jar are what make a
+<a href="rollback.html">rollback</a> possible: a new version may add database migrations, and an older
+version refuses to start on a database a newer one has migrated.</p>
+<p>Read the <a href="../changelog.html">Changelog</a> first: it says what changed and whether anything needs
+your attention. (0.5.0 adds a database migration, so keep the backup from the update: it is the
+only way back to 0.4.0, see <a href="rollback.html#going-back-from-050-to-040">Roll back</a>. It also can read the
+text in screenshots if <code>tesseract-ocr</code> is installed on the server, see
+<a href="install.html#optional-reading-text-in-images">Install, optional step</a>.) (Updating from 0.3.x, the Rust version, to 0.4.0, the Kotlin one, also needs Java
+on the server: <a href="install.html#3-install-java-on-the-server">Install, step 3</a>.)</p>
+<h2 id="1-get-and-build-the-new-version-on-your-computer">1. Get and build the new version (on your computer)</h2>
+<p>In the clone you built from (<a href="install.html#4-get-the-source-and-build-the-jar-on-your-computer">Install, step 4</a>):</p>
+<pre><code class="language-sh">cd ~/PolarSystems
+OLD=&quot;$(git rev-parse HEAD)&quot;
+git fetch --tags origin
+git checkout &quot;$(git describe --tags --abbrev=0 --match 'v[0-9]*' origin/HEAD)&quot;
+git log -1 --oneline
+./gradlew :polarbot:shadowJar -Ppolarbot.channel=stable \
+  -Ppolarbot.gitRev=&quot;$(git rev-parse --short HEAD)&quot; -Ppolarbot.buildDate=&quot;$(date -u +%Y-%m-%d)&quot;
+</code></pre>
+<p><code>OLD</code> remembers the commit you built last. The build ends with <code>BUILD SUCCESSFUL</code>; the jar is
+<code>kt/polarbot/build/libs/polarbot.jar</code>. Copy it and the <code>deploy/</code> folder to the server as in
+<a href="install.html#5-copy-the-jar-to-the-server">Install, step 5</a>.</p>
+<p>To see whether this update changes the database:</p>
+<pre><code class="language-sh">git diff --stat &quot;$OLD&quot; HEAD -- kt/polarbot/migrations
+</code></pre>
+<p>Any output means new migrations: after the update, rolling back needs the database backup
+from the next step.</p>
+<h2 id="2-back-up-keep-the-old-jar-install">2. Back up, keep the old jar, install</h2>
+<p>On the server:</p>
+<pre><code class="language-sh">sudo systemctl stop polarbot
+STAMP=&quot;$(date -u +%Y%m%dT%H%M%SZ)&quot;
+sudo install -d -m 0700 /var/backups/polarbot
+sudo cp -a /var/lib/private/polarbot/polarbot.db &quot;/var/backups/polarbot/polarbot-$STAMP.db&quot;
+sudo cp -a /var/lib/private/polarbot/polarbot.db-wal &quot;/var/backups/polarbot/polarbot-$STAMP.db-wal&quot; 2&gt;/dev/null || true
+sudo cp -a /var/lib/private/polarbot/polarbot.db-shm &quot;/var/backups/polarbot/polarbot-$STAMP.db-shm&quot; 2&gt;/dev/null || true
+sudo cp -a /opt/polarbot/polarbot.jar /opt/polarbot/polarbot.jar.prev
+sudo install -m 0644 ~/PolarSystems/polarbot.jar /opt/polarbot/polarbot.jar
+</code></pre>
+<ul>
+<li>The bot is stopped first, so the database is not written while it is copied.</li>
+<li>The database lives in <code>/var/lib/private/polarbot</code> (systemd's private directory for
+<code>DynamicUser</code> services; <code>/var/lib/polarbot</code> points there). The <code>-wal</code> and <code>-shm</code> files are
+SQLite's write-ahead log; they exist only sometimes and are copied along when they do.</li>
+<li><code>/opt/polarbot/polarbot.jar.prev</code> is the jar you are replacing.</li>
+</ul>
+<p>If the unit file changed in this release (<code>git diff &quot;$OLD&quot; HEAD -- deploy/polarbot-jvm.service</code>
+prints something), install it too:</p>
+<pre><code class="language-sh">sudo install -m 0644 ~/PolarSystems/deploy/polarbot-jvm.service /etc/systemd/system/polarbot.service
+sudo systemctl daemon-reload
+</code></pre>
+<p>(If you removed the OAuth credential lines from your unit, remove them again.)</p>
+<h2 id="3-start-and-check">3. Start and check</h2>
+<pre><code class="language-sh">sudo systemctl start polarbot
+sudo journalctl -u polarbot -n 30 --no-pager
+</code></pre>
+<p>The first line shows the new version and commit (<code>starting polarbot version=&quot;…&quot; rev=&quot;…&quot;</code>),
+then <code>connected</code> and <code>registered global commands</code>. <code>/about</code> in Discord shows the same version.
+About 30 seconds after the start, each server gets one &quot;PolarBot updated to vX.Y.Z&quot; notice
+with that version's changelog, in its staff announcements channel (once per version, never
+again after a restart).</p>
+<p>When you update from 0.3.x to 0.4.0, copy the backup made by that update to a safe place
+(<code>sudo cp -a /var/backups/polarbot/polarbot-&lt;STAMP&gt;.db* /root/</code>): it is your last backup from the
+Rust version, and <code>install.sh</code> keeps only the 10 newest.</p>
+<p>Old backups are not deleted automatically by these steps; <code>install.sh</code> (below) keeps the 10
+newest. To do the same by hand:</p>
+<pre><code class="language-sh">ls -1t /var/backups/polarbot/polarbot-*.db | tail -n +11
+</code></pre>
+<p>lists the ones beyond the 10 newest; delete them (with their <code>-wal</code>/<code>-shm</code> files) with
+<code>sudo rm</code>.</p>
+<h2 id="shortcut-the-install-script">Shortcut: the install script</h2>
+<p>Steps 2 and 3 are exactly what <code>deploy/install.sh</code> does (and it keeps the 10 newest backups). On
+the server, in the directory with <code>polarbot.jar</code> and <code>deploy/</code>:</p>
+<pre><code class="language-sh">sudo ./deploy/install.sh
+</code></pre>
+<p>It never touches an existing <code>/etc/polarbot/config.toml</code> and does not ask for credentials that
+already exist. It always installs the unit from <code>deploy/</code>, so if you edited your unit, put your
+changes in a drop-in instead (<code>sudo systemctl edit polarbot</code>).</p>
+<p>The maintainers update from a checkout of the release tag with <code>deploy/deploy.sh &lt;ssh-host&gt; stable</code>,
+which builds <code>polarbot.jar</code> and <code>polarmanager.jar</code> locally and copies them with the tree at that
+tag to <code>~/deploy/polarbot/src</code> on the server (it refuses to run unless the tag is checked out with
+no uncommitted changes); then <code>cd ~/deploy/polarbot/src &amp;&amp; sudo ./deploy/install.sh</code> on the server.</p>

@@ -1,0 +1,212 @@
+<!--
+title: Install PolarBot manually on Linux
+description: Install PolarBot on one Linux server step by step: build the jar, add the systemd service and credentials, and check every command's output.
+-->
+<h1 id="install-polarbot-manual">Install PolarBot (manual)</h1>
+<p>This page installs PolarBot on one Linux server, step by step: every command, what
+it does and what you should see. The jar is built on your own computer and copied to the server;
+nothing is compiled on the server. It takes under an hour.
+The result is exactly what <code>deploy/install.sh</code> sets up; the <a href="reference/index.html">Reference</a>
+lists every file and setting by name.</p>
+<p>Commands are for <strong>Debian/Ubuntu</strong> and <strong>Fedora</strong>; where they differ, both are shown. Lines
+starting with <code>sudo</code> change the system; the others run as your normal user.</p>
+<blockquote>
+<p><strong>Before you start:</strong> you need a Linux server with systemd 250 or newer (Debian 12+, Ubuntu
+24.04+, Fedora 38+) and about 1 GB of free RAM (PolarBot uses about 200 to 400 MB; the unit caps
+it at 1 GB), a computer with Git and a JDK 21 or newer to build on (it can be your laptop), and a
+Discord account that can add bots to your server.</p>
+</blockquote>
+<h2 id="1-create-the-discord-application">1. Create the Discord application</h2>
+<ol>
+<li>
+<p>Open <a href="https://discord.com/developers/applications" rel="noopener noreferrer">https://discord.com/developers/applications</a> and choose <strong>New Application</strong>. Give it
+a name (members will see it as the bot's name).</p>
+</li>
+<li>
+<p>On <strong>General Information</strong>, copy the <strong>Application ID</strong>. You need it for the invite link.</p>
+</li>
+<li>
+<p>On <strong>Bot</strong>:</p>
+<ul>
+<li>choose <strong>Reset Token</strong>, copy the token and keep it somewhere safe for step 7. It is shown
+only once, and anyone with it controls your bot;</li>
+<li>under <strong>Privileged Gateway Intents</strong>, enable <strong>Presence Intent</strong>, <strong>Server Members
+Intent</strong> and <strong>Message Content Intent</strong>. Without them Discord refuses the connection and
+the bot stops with exit status 78.</li>
+</ul>
+</li>
+<li>
+<p>Invite the bot to your server: open this link in a browser, with your application ID in
+it, and pick the server.</p>
+<pre><code class="language-text">https://discord.com/oauth2/authorize?client_id=&lt;APPLICATION_ID&gt;&amp;scope=bot%20applications.commands&amp;permissions=1099511721094
+</code></pre>
+<p>The number grants exactly: Kick Members, Ban Members, View Audit Log, View Channels, Send
+Messages, Manage Messages, Embed Links, Read Message History and Timeout Members.
+Optionally add <strong>Manage Server</strong> to the bot's role later so that joins can be attributed to
+invites at log level 5.</p>
+</li>
+<li>
+<p>In your server's settings, drag PolarBot's role <strong>above</strong> the roles of members it should be
+able to moderate. Discord does not let a bot act on members whose top role is above its own.</p>
+</li>
+</ol>
+<h2 id="2-check-the-server">2. Check the server</h2>
+<pre><code class="language-sh">systemd --version | head -n1
+systemd-creds --version | head -n1
+</code></pre>
+<p>Both print <code>systemd 250</code> or a higher number (for example <code>systemd 252 (252.33-1~deb12u1)</code>).
+If <code>systemd-creds</code> is missing or older than 250, this guide does not work on that system:
+the bot's secrets are stored with it.</p>
+<h2 id="3-install-java-on-the-server">3. Install Java on the server</h2>
+<p>PolarBot is written in Kotlin and runs on Java 21 or newer. The server only needs the runtime,
+not the compiler.</p>
+<p>Debian/Ubuntu:</p>
+<pre><code class="language-sh">sudo apt update
+sudo apt install openjdk-25-jre-headless
+</code></pre>
+<p>(Use <code>openjdk-21-jre-headless</code> if your release has no 25.) Fedora:</p>
+<pre><code class="language-sh">sudo dnf install java-latest-openjdk-headless
+</code></pre>
+<p>Check it:</p>
+<pre><code class="language-sh">java -version
+</code></pre>
+<p>prints a version of 21 or higher, for example <code>openjdk version &quot;25.0.4&quot; …</code>. The unit runs
+<code>/usr/bin/java</code>; if your Java is somewhere else, <code>command -v java</code> shows where.</p>
+<h3 id="optional-reading-text-in-images">Optional: reading text in images</h3>
+<p>From 0.5.0, <code>/check</code> and <code>/scanner analyze</code> can read the text in a screenshot with Tesseract. It
+is optional: without it they work on text only, and PolarBot logs one line at startup saying
+image reading is off (<code>deploy/install.sh</code> also prints a hint at its end).</p>
+<pre><code class="language-sh">sudo apt install tesseract-ocr
+sudo systemctl restart polarbot
+</code></pre>
+<p>The Debian and Ubuntu package already includes the English language data (<code>tesseract-ocr-eng</code>),
+which is the only language PolarBot uses. PolarBot looks for <code>tesseract</code> on the unit's <code>PATH</code>
+once, at startup, so restart it after installing. The program runs as the
+bot's own service user inside the unit's sandbox and its memory limit; PolarBot reads one image
+at a time (at most 8 MB and 3000 × 3000 pixels), see <a href="../privacy.html">Privacy and data</a>.</p>
+<h2 id="4-get-the-source-and-build-the-jar-on-your-computer">4. Get the source and build the jar (on your computer)</h2>
+<p>You need Git and a JDK 21 or newer (not just the runtime) on the machine you build on.</p>
+<pre><code class="language-sh">git clone https://github.com/fagerstromfilip/PolarSystems.git
+cd PolarSystems
+git checkout &quot;$(git describe --tags --abbrev=0 --match 'v[0-9]*' origin/HEAD)&quot;
+git log -1 --oneline
+</code></pre>
+<p>The checkout is the newest release tag (for example <code>v0.4.0</code>); the last command shows the commit
+you are about to build, and the running bot shows the same commit in <code>/about</code>. Then build:</p>
+<pre><code class="language-sh">./gradlew :polarbot:shadowJar -Ppolarbot.channel=stable \
+  -Ppolarbot.gitRev=&quot;$(git rev-parse --short HEAD)&quot; -Ppolarbot.buildDate=&quot;$(date -u +%Y-%m-%d)&quot;
+</code></pre>
+<ul>
+<li>The three <code>-P</code> settings are baked into the jar and shown by <code>/about</code> and the first log line.
+They are optional; without them the bot reports <code>unknown</code> and channel <code>dev</code>.</li>
+<li>The first build downloads Gradle and the dependencies and takes a few minutes.</li>
+</ul>
+<p>It ends with <code>BUILD SUCCESSFUL</code>. The jar is <code>kt/polarbot/build/libs/polarbot.jar</code>:</p>
+<pre><code class="language-sh">java -jar kt/polarbot/build/libs/polarbot.jar --help
+</code></pre>
+<p>prints the usage (and exits with status 2, which is expected for <code>--help</code>):</p>
+<pre><code class="language-text">usage: polarbot [--config &lt;path&gt;]
+       polarbot export-training --out &lt;file.jsonl&gt; [--config &lt;path&gt;]
+</code></pre>
+<h2 id="5-copy-the-jar-to-the-server">5. Copy the jar to the server</h2>
+<p>Copy the jar and the <code>deploy/</code> folder to the server:</p>
+<pre><code class="language-sh">ssh &lt;server&gt; mkdir -p PolarSystems
+scp kt/polarbot/build/libs/polarbot.jar &lt;server&gt;:PolarSystems/polarbot.jar
+scp -r deploy &lt;server&gt;:PolarSystems/deploy
+</code></pre>
+<p>(The maintainers use <code>deploy/deploy.sh &lt;ssh-host&gt; stable</code> for this; see the shortcut at the end.)
+The next steps run on the server, in <code>~/PolarSystems</code>.</p>
+<h2 id="6-install-the-jar-and-the-config-file">6. Install the jar and the config file</h2>
+<pre><code class="language-sh">sudo install -d -m 0755 /opt/polarbot
+sudo install -m 0644 polarbot.jar /opt/polarbot/polarbot.jar
+sudo install -d -m 0755 /etc/polarbot
+sudo install -m 0644 deploy/config.toml /etc/polarbot/config.toml
+</code></pre>
+<ul>
+<li><code>/opt/polarbot/polarbot.jar</code> is the program the service runs (with <code>java -jar</code>).</li>
+<li><code>/etc/polarbot/config.toml</code> is the <a href="reference/configuration.html">config file</a>. The one from
+<code>deploy/</code> only sets the log format; every other setting has a sensible default. It must never
+contain secrets (the bot refuses to start if it does).</li>
+</ul>
+<p>If you will set up command visibility (<a href="install-web.html">next page</a>), set your public URL now:</p>
+<pre><code class="language-sh">sudoedit /etc/polarbot/config.toml
+</code></pre>
+<p>and add:</p>
+<pre><code class="language-toml">[web]
+public_url = &quot;https://bot.example.org&quot;
+</code></pre>
+<p>with your own host name instead of <code>bot.example.org</code>.</p>
+<h2 id="7-store-the-secrets">7. Store the secrets</h2>
+<p>The bot token is stored <strong>encrypted</strong> with <code>systemd-creds</code>: only systemd can decrypt it, and
+only for the running service. <code>read -s</code> reads it without showing it and without putting it in
+your shell history.</p>
+<pre><code class="language-sh">sudo -v
+read -rsp &quot;Bot token: &quot; TOKEN; echo
+printf '%s' &quot;$TOKEN&quot; | sudo systemd-creds encrypt --name=discord_token - /etc/polarbot/discord_token.cred
+unset TOKEN
+sudo chmod 0600 /etc/polarbot/discord_token.cred
+</code></pre>
+<p>Paste the token from step 1 at the prompt and press Enter. <code>sudo -v</code> asks for your password
+first, so the password prompt does not get in the way of the pipe. <code>systemd-creds</code> prints
+nothing, or on its very first use a note that it created the machine's credential key.</p>
+<p>The unit also loads the two OAuth credentials for command visibility. Set them up now with
+<a href="install-web.html">Command visibility: OAuth and nginx</a> (recommended), or, to run without command
+visibility for now, remove those two lines from the unit in the next step.</p>
+<h2 id="8-install-and-start-the-service">8. Install and start the service</h2>
+<pre><code class="language-sh">sudo install -m 0644 deploy/polarbot-jvm.service /etc/systemd/system/polarbot.service
+</code></pre>
+<p>Only if you skip command visibility for now:</p>
+<pre><code class="language-sh">sudo sed -i '/^LoadCredentialEncrypted=\(discord_client_secret\|oauth_key\):/d' /etc/systemd/system/polarbot.service
+</code></pre>
+<p>Then:</p>
+<pre><code class="language-sh">sudo systemctl daemon-reload
+sudo systemctl enable --now polarbot
+systemctl status polarbot --no-pager
+</code></pre>
+<p><code>status</code> shows <code>Active: active (running)</code>. The unit runs <code>java -jar /opt/polarbot/polarbot.jar</code> as
+a throw-away system user in a strict sandbox and creates the data directory <code>/var/lib/polarbot</code> on first start (see
+<a href="how-it-works/security-model.html#the-systemd-sandbox">the security model</a>).</p>
+<h2 id="9-check-the-log">9. Check the log</h2>
+<pre><code class="language-sh">sudo journalctl -u polarbot -n 30 --no-pager
+</code></pre>
+<p>A good start looks like this (shortened; each line starts with a time stamp, the level and the
+logger name):</p>
+<pre><code class="language-text">INFO  … - starting polarbot version=&quot;0.4.0&quot; rev=&quot;1a2b3c4&quot; built=&quot;2026-11-11&quot; channel=&quot;stable&quot; config=/etc/polarbot/config.toml
+INFO  … - no cached list yet kind=threat source=destroylist
+INFO  … - connected guilds=1 bot=1234…
+INFO  … - registered global commands count=…
+INFO  … - list updated kind=threat source=destroylist bytes=…
+</code></pre>
+<ul>
+<li><code>no cached list yet</code> is normal on the first start; the lists are downloaded within a minute
+(<code>list updated</code>) and cached for the next start.</li>
+<li>Without OAuth credentials you also see <code>OAuth credentials not configured; command visibility sync and the web server are disabled</code>.</li>
+<li>Global commands can take a few minutes to appear in Discord the first time.</li>
+</ul>
+<p>If the service is not running, see <a href="troubleshooting.html">Troubleshooting</a>.</p>
+<h2 id="10-set-it-up-in-discord">10. Set it up in Discord</h2>
+<p>In your server:</p>
+<ol>
+<li><code>/setup log_channel:#mod-log</code> chooses the log channel for mod cards and logs. PolarBot checks it
+can post there.</li>
+<li><code>/perms set role:@Moderators level:Moderator</code> (and <code>Admin</code> for your admins) gives your staff
+roles their levels. Members with <em>Administrator</em> and the server owner are always Owner.</li>
+<li><code>/perms authorize</code> (Owner, after <a href="install-web.html">command visibility</a> is set up) so each role
+sees only its commands.</li>
+<li><code>/scanner status</code> shows the scanner settings. New servers start with the scanner on and
+actions enabled at the defaults (card from 60, delete from 90, 1 hour timeout from 97). Try
+it with <code>/scanner analyze text:…</code>.</li>
+</ol>
+<p><a href="configure.html">Configure</a> explains the settings in detail.</p>
+<h2 id="shortcut-the-install-script">Shortcut: the install script</h2>
+<p>Steps 6–8 (and the credentials of the next page) are what <code>deploy/install.sh</code> does in one go.
+Run it on the server from the directory that contains <code>polarbot.jar</code> and the <code>deploy/</code> folder
+(<code>~/PolarSystems</code> above):</p>
+<pre><code class="language-sh">sudo ./deploy/install.sh
+</code></pre>
+<p>It needs <code>java</code> on the PATH, asks for every missing secret with hidden input, never overwrites an
+existing config file, backs up the database and keeps the previous jar as <code>polarbot.jar.prev</code>
+before it replaces anything. The maintainers run <code>deploy/deploy.sh &lt;ssh-host&gt; stable</code> from a
+checkout of the release tag: it builds <code>polarbot.jar</code> and <code>polarmanager.jar</code> locally and copies
+them, with the tree at that tag, to <code>~/deploy/polarbot/src</code> on the server; then
+<code>cd ~/deploy/polarbot/src &amp;&amp; sudo ./deploy/install.sh</code> there.</p>

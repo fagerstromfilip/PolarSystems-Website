@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""ps-stats [-n DAYS] [--dir DIR]: unique visitors per day and host, totals, top pages."""
+import argparse, csv, collections, datetime
+
+a = argparse.ArgumentParser()
+a.add_argument("-n", type=int, default=30)
+a.add_argument("--dir", default="/var/lib/ps-stats")
+o = a.parse_args()
+since = str(datetime.date.today() - datetime.timedelta(days=o.n - 1))
+rows = [r for r in csv.reader(open(f"{o.dir}/daily.csv")) if r[0] >= since]
+hosts = sorted({r[1] for r in rows} - {"*"})
+cell = {(r[0], r[1]): (int(r[2]), int(r[3])) for r in rows}
+print(f"Unique visitors per day (page views in parentheses), last {o.n} days")
+print(f"{'day':<11}" + "".join(f"{h:>30}" for h in hosts) + f"{'ALL HOSTS':>16}")
+tot = collections.Counter()
+for day in sorted({r[0] for r in rows}, reverse=True):
+    line = f"{day:<11}"
+    for h in hosts + ["*"]:
+        v, p = cell.get((day, h), (0, 0))
+        tot[h, 0] += v; tot[h, 1] += p
+        line += f"{f'{v} ({p})':>30}" if h != "*" else f"{f'{v} ({p})':>16}"
+    print(line)
+print(f"{'sum':<11}" + "".join(f"{f'{tot[h, 0]} ({tot[h, 1]})':>30}" for h in hosts) + f"{f'{tot['*', 0]} ({tot['*', 1]})':>16}")
+print("(sum of daily uniques: the same person on two days counts twice)\n\nTop pages (views)")
+pg = collections.defaultdict(collections.Counter)
+for r in csv.reader(open(f"{o.dir}/pages.csv")):
+    if r[0] >= since:
+        pg[r[1]][r[2]] += int(r[3])
+for h in sorted(pg):
+    print(f"  {h}")
+    for path, n in pg[h].most_common(10):
+        print(f"    {n:>6}  {path}")

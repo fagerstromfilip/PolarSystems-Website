@@ -1,0 +1,359 @@
+<!--
+title: Install PolarBot with PolarInstall in one command
+description: PolarInstall sets up PolarBot, and PolarManager on Linux, on the computer in front of you with one pasted line. Windows, macOS and Linux.
+-->
+<h1 id="install-with-polarinstall">Install with PolarInstall</h1>
+<p>PolarInstall installs PolarBot (and, on Linux, PolarManager) on the computer you are sitting at,
+with one line pasted into a terminal. You do not need to install Java, Python, Homebrew or
+anything else first: the one line downloads what it needs. It works on <strong>Windows 10/11 (64-bit)</strong>,
+<strong>macOS (Intel and Apple silicon)</strong> and <strong>Linux</strong> with systemd 250 or newer (for example Ubuntu
+24.04+, Debian 12+, Fedora 40+; x86-64 and aarch64). Alpine, 32-bit systems and Windows on ARM are not
+supported.</p>
+<p>It does the same thing as the <a href="../polarbot/install.html">manual guide</a>: on Linux it runs that
+guide's own <code>deploy/install.sh</code>, so a PolarInstall setup and a manual setup are one and the
+same. What it puts where is on <a href="changes.html">What it changes on your system</a>.</p>
+<blockquote>
+<p><strong>Before you start:</strong> create the Discord application and copy the bot token, as in
+<a href="../polarbot/install.html#1-create-the-discord-application">step 1 of the manual guide</a>
+(enable the three privileged intents, or the bot stops with exit status 78). PolarInstall
+asks for the token in a hidden prompt. You need an account that may use <code>sudo</code> (Linux and
+macOS) or administrator rights (Windows).</p>
+</blockquote>
+<h2 id="the-one-line">The one line</h2>
+<h3 id="macos-and-linux">macOS and Linux</h3>
+<p>Open Terminal and run it as your normal user. PolarInstall asks for your password through
+<code>sudo</code> once, before it changes anything.</p>
+<pre><code class="language-sh">curl -fsSL {{GET_URL}}/install.sh | sh
+</code></pre>
+<p>Ubuntu desktop has no <code>curl</code> by default; use <code>wget</code> there:</p>
+<pre><code class="language-sh">wget -qO- {{GET_URL}}/install.sh | sh
+</code></pre>
+<p>To pass options, add <code>-s --</code> after <code>sh</code>:</p>
+<pre><code class="language-sh">curl -fsSL {{GET_URL}}/install.sh | sh -s -- --express
+</code></pre>
+<h3 id="windows">Windows</h3>
+<p>Open <strong>PowerShell as Administrator</strong> (Start, type <code>PowerShell</code>, right-click, <em>Run as
+administrator</em>) and run:</p>
+<pre><code class="language-powershell">[Net.ServicePointManager]::SecurityProtocol='Tls12'; irm {{GET_URL}}/install.ps1 | iex
+</code></pre>
+<p>The first part switches TLS 1.2 on, which Windows PowerShell 5.1 needs before it can talk to
+the site. To pass options, run the script as a script block:</p>
+<pre><code class="language-powershell">&amp; ([scriptblock]::Create((irm {{GET_URL}}/install.ps1))) --express
+</code></pre>
+<p>If PowerShell is not elevated, the script says so (<code>PolarInstall needs administrator rights: open PowerShell as Administrator and run the command again.</code>) and stops without changing anything.</p>
+<h2 id="read-it-before-you-run-it">Read it before you run it</h2>
+<p><code>curl … | sh</code> runs a script you have not seen, and <code>irm … | iex</code> does the same. Both are
+common, and both are fine if you trust the site; if you would rather read it first, download
+it, read it, then run the file. The script is short and written to be read.</p>
+<p>macOS and Linux:</p>
+<pre><code class="language-sh">curl -fsSLO {{GET_URL}}/install.sh
+less install.sh
+sh install.sh
+</code></pre>
+<p>(<code>wget {{GET_URL}}/install.sh</code> on Ubuntu desktop.) Options go after the file
+name: <code>sh install.sh --express</code>.</p>
+<p>Windows, in PowerShell as Administrator:</p>
+<pre><code class="language-powershell">[Net.ServicePointManager]::SecurityProtocol='Tls12'
+irm {{GET_URL}}/install.ps1 -OutFile install.ps1
+notepad install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+</code></pre>
+<p><code>-ExecutionPolicy Bypass</code> applies to this one command only; it does not change your system's
+policy. Options go at the end: <code>… -File .\install.ps1 --express</code>.</p>
+<p>To install a specific release instead of the newest, replace the address with
+<code>{{GET_URL}}/&lt;tag&gt;/install.sh</code> (or <code>install.ps1</code>), for example <code>v0.6.0</code>.
+Tags that contain a <code>-</code> (<code>v0.6.0-rc1</code>) are pre-releases: they are only reachable by their own address, never
+through the plain <code>{{GET_URL}}/install.sh</code>.</p>
+<h2 id="what-the-script-does">What the script does</h2>
+<p>Each script is a bootstrap with the release's checksums written into it. It:</p>
+<ol>
+<li>checks your system (operating system, CPU, administrator rights on Windows, <code>curl</code> or
+<code>wget</code> and <code>tar</code> on macOS/Linux);</li>
+<li>downloads a pinned <strong>Eclipse Temurin 25 Java runtime</strong> (about 50 MB) from Adoptium's
+GitHub releases and checks its SHA-256 against a value written into the script;</li>
+<li>downloads <code>polarinstall.jar</code> from <code>{{GET_URL}}/&lt;release&gt;/</code> (or, if that
+fails, from the same release on GitHub) and checks its SHA-256;</li>
+<li>runs <code>polarinstall.jar</code> with that runtime, passing on your options.</li>
+</ol>
+<p>The runtime and the jar are kept in a cache so the next run is faster:</p>
+<table>
+<thead>
+<tr>
+<th>OS</th>
+<th>Cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux, as a normal user</td>
+<td><code>~/.cache/polarinstall</code></td>
+</tr>
+<tr>
+<td>Linux or macOS, run as root</td>
+<td><code>/var/cache/polarinstall</code> (root only; it is emptied if anything in it is not root's)</td>
+</tr>
+<tr>
+<td>macOS, as a normal user</td>
+<td><code>~/.cache/polarinstall</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>%ProgramData%\PolarInstall</code> (Administrators and SYSTEM only)</td>
+</tr>
+</tbody>
+</table>
+<p>PolarInstall then downloads <code>polarbot.jar</code>, <code>polarmanager.jar</code> (only if you picked it) and
+<code>polarsystems-deploy.tar.gz</code> (the repository's <code>deploy/</code> folder: the install scripts and unit
+templates), checks each against the release's <code>SHA256SUMS</code>, and unpacks them into a temporary
+folder that it deletes at the end. <strong>Nothing is run that has not matched its SHA-256.</strong> How far
+that trust goes is on <a href="../security/verify-release.html">Verify a release</a>.</p>
+<h2 id="the-menu">The menu</h2>
+<p>Run with no options and PolarInstall shows a menu. Move with the arrow keys, tick with Space,
+confirm with Enter. If your terminal cannot do that (or there is no terminal control at all) it
+asks the same questions with numbers instead.</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>What it installs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Recommended</strong> (default)</td>
+<td>PolarBot, and on Linux Tesseract (reads text in screenshots for <code>/check</code> and <code>/scanner analyze</code>)</td>
+</tr>
+<tr>
+<td><strong>Everything</strong></td>
+<td>everything available on this OS: PolarBot and Tesseract, plus PolarManager on Linux</td>
+</tr>
+<tr>
+<td><strong>Custom</strong></td>
+<td>a checkbox list of components; unavailable ones are greyed out with the reason</td>
+</tr>
+<tr>
+<td><strong>Express</strong></td>
+<td>Recommended, and asks only for the token</td>
+</tr>
+<tr>
+<td><strong>Plan</strong></td>
+<td>asks the questions, prints the exact commands and changes nothing</td>
+</tr>
+</tbody>
+</table>
+<p>The components:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Windows</th>
+<th>macOS</th>
+<th>Linux</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PolarBot</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>PolarManager</td>
+<td>Linux only for now</td>
+<td>Linux only for now</td>
+<td>yes, not in <em>Recommended</em> (it only matters once game servers can be connected)</td>
+</tr>
+<tr>
+<td>Tesseract</td>
+<td>not available on this OS yet</td>
+<td>not available on this OS yet</td>
+<td>yes, in <em>Recommended</em></td>
+</tr>
+<tr>
+<td>Minecraft server, Stormworks server</td>
+<td>coming soon</td>
+<td>coming soon</td>
+<td>coming soon</td>
+</tr>
+</tbody>
+</table>
+<p>After the choice it asks for the <strong>bot token</strong> (typed hidden; nothing is shown and nothing is
+written to the screen or a log), prints a summary of what will happen and asks <code>Install now?</code>
+(Express does not ask). If a token is already stored from an earlier install it asks <code>A token is already stored. Replace it?</code> (default no) and otherwise keeps it.</p>
+<p>When it is done it prints the service's name and status, where the configuration, data and logs
+are, and the Discord invite link. Put your application ID into the link and open it to invite
+the bot (<a href="../polarbot/install.html#1-create-the-discord-application">step 4 of the manual guide</a>).</p>
+<p>PolarInstall leaves the OAuth part (command visibility with <code>/perms authorize</code>) off: it needs a
+public HTTPS address and a web server. Add it afterwards with
+<a href="../polarbot/install-web.html">Command visibility: OAuth and nginx</a>; the bot works without it.</p>
+<h2 id="express-plan-and-unattended">Express, plan and unattended</h2>
+<pre><code class="language-text">polarinstall                       the menu
+polarinstall --express             Recommended; asks only for the token
+polarinstall --plan [options]      prints the commands it would run; changes nothing
+polarinstall --components polarbot,tesseract --token-file F --yes     unattended
+polarinstall --uninstall [--purge] see Uninstall
+</code></pre>
+<p>You do not call <code>polarinstall</code> yourself: give these options to the one line (after <code>sh -s --</code>,
+or after the script block / <code>-File .\install.ps1</code> on Windows).</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--express</code></td>
+<td>the Recommended set, no questions except the token, no confirmation</td>
+</tr>
+<tr>
+<td><code>--plan</code></td>
+<td>print the commands and change nothing (see below)</td>
+</tr>
+<tr>
+<td><code>--components a,b</code></td>
+<td>comma-separated list of <code>polarbot</code>, <code>polarmanager</code>, <code>tesseract</code>, <code>minecraft</code>, <code>stormworks</code>. An id that is unknown or not available on this OS is refused with the reason</td>
+</tr>
+<tr>
+<td><code>--token-file FILE</code></td>
+<td>read the bot token from <code>FILE</code> instead of asking; always sets the token, replacing a stored one</td>
+</tr>
+<tr>
+<td><code>--yes</code></td>
+<td>do not ask for confirmation; a stored token is kept unless <code>--token-file</code> is given</td>
+</tr>
+<tr>
+<td><code>--release V</code></td>
+<td>the release to install; the default is the one the script was built for</td>
+</tr>
+<tr>
+<td><code>--sums FILE</code></td>
+<td>a local <code>SHA256SUMS</code> file; the bootstrap passes its own, you do not need this</td>
+</tr>
+<tr>
+<td><code>--uninstall</code>, <code>--purge</code></td>
+<td>see <a href="uninstall.html">Uninstall</a></td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>print the options</td>
+</tr>
+</tbody>
+</table>
+<h3 id="plan-the-exact-commands-nothing-changed">Plan: the exact commands, nothing changed</h3>
+<p><code>--plan</code> asks the same questions (so you can see what a choice does), then prints the commands
+PolarInstall would run, and changes nothing: it downloads no programs, writes no files and
+touches no service (the one line itself has already fetched the Java runtime and <code>polarinstall.jar</code>).
+The commands are those of the per-OS install scripts, the same steps as the manual pages. On
+Linux, as a normal user, it prints something like this (<code>&lt;random&gt;</code> stands for a temporary
+folder that PolarInstall makes when it really installs):</p>
+<pre><code class="language-text"># Install Java and system dependencies
+sudo /bin/bash /tmp/polarinstall-stage-&lt;random&gt;/deploy/linux/deps.sh --java --tesseract --jre /tmp/polarinstall-stage-&lt;random&gt;/jre
+# Install PolarBot
+sudo /bin/bash /tmp/polarinstall-stage-&lt;random&gt;/deploy/install.sh --no-oauth --token-file &lt;token file&gt;
+</code></pre>
+<pre><code class="language-sh">curl -fsSL {{GET_URL}}/install.sh | sh -s -- --plan --components polarbot
+</code></pre>
+<h3 id="unattended">Unattended</h3>
+<p>With no terminal at all (a script, cron, CI) PolarInstall cannot ask, so it needs <code>--yes</code> and
+<code>--components</code>, and the token in a file. On Linux and macOS run it as root (<code>sudo sh</code>), since
+there is nobody to type a <code>sudo</code> password:</p>
+<pre><code class="language-sh">(umask 077; : &gt; /root/token.txt)     # then put the token in it with an editor
+curl -fsSL {{GET_URL}}/install.sh | sudo sh -s -- --components polarbot --token-file /root/token.txt --yes
+</code></pre>
+<p>The token travels only in that file: PolarInstall copies it into a private temporary folder
+(mode 0600, or an owner-only ACL on Windows), hands the install script the <em>path</em>, and deletes
+the copy afterwards, also when the install fails. The token is never on a command line, in an
+environment variable, in a log or on the screen. Delete your own file when you are done.</p>
+<h2 id="update">Update</h2>
+<p>Run the same line again, with the newest release's script: it replaces the jar (keeping the
+previous one as <code>polarbot.jar.prev</code>), backs up the database before the new jar can change it,
+and keeps your configuration and stored token. On macOS and Windows it also replaces the
+bundled Java runtime with the one of that release. To go back, see <a href="../polarbot/rollback.html">Roll back</a>
+(Linux; on macOS and Windows put <code>polarbot.jar.prev</code> back by hand and restore the backup;
+the paths are on <a href="changes.html">What it changes</a>).</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>The installer is careful about what it overwrites, and refuses, with a message that says what
+to do, when something is not as it expects. The log of the service itself is in the places
+listed on <a href="changes.html">What it changes</a>; for bot problems see
+<a href="../polarbot/troubleshooting.html">Troubleshooting PolarBot</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Message (shortened)</th>
+<th>Meaning and what to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PolarInstall needs administrator rights: open PowerShell as Administrator…</code> / <code>run this from PowerShell opened as Administrator</code></td>
+<td>Windows: close the window and open PowerShell with <em>Run as administrator</em>.</td>
+</tr>
+<tr>
+<td><code>needs curl or wget; install one and run this again</code> / <code>needs sha256sum or shasum</code> / <code>needs tar</code></td>
+<td>Linux/macOS: install the missing tool (<code>sudo apt install curl</code>) and run the line again.</td>
+</tr>
+<tr>
+<td><code>unsupported operating system</code> / <code>unsupported CPU</code></td>
+<td>Not Windows, macOS or Linux on x86-64 or aarch64.</td>
+</tr>
+<tr>
+<td><code>checksum mismatch for …</code></td>
+<td>A download did not match the SHA-256 written in the script. Nothing was run. Try again; if it repeats, do not continue and <a href="../security.html">report it</a>.</td>
+</tr>
+<tr>
+<td><code>could not download …</code></td>
+<td>No network, a proxy, or the site and GitHub are both unreachable.</td>
+</tr>
+<tr>
+<td><code>missing: systemd &gt;= 250 …</code> / <code>systemd-creds</code></td>
+<td>Linux: the system is too old or has no systemd; the bot's secrets are stored with <code>systemd-creds</code>. Use a newer system.</td>
+</tr>
+<tr>
+<td><code>… was created by another account; remove it and run again</code> (<code>%ProgramData%\PolarInstall</code>)</td>
+<td>Windows: the cache directory exists and was not made by an administrator. Look at it, delete it, run again.</td>
+</tr>
+<tr>
+<td><code>… cannot be read or removed by Administrators (its permissions deny it); remove it and run again</code></td>
+<td>Windows: same directory; take ownership (<code>takeown /F &lt;path&gt; /R</code>) or delete it as the account that made it.</td>
+</tr>
+<tr>
+<td><code>… is a junction or symbolic link; remove it and run again</code></td>
+<td>Windows: a PolarBot directory (in <code>%ProgramData%\PolarBot</code> or <code>%ProgramFiles%\PolarSystems</code>) is a link. Someone may have planted it; check where it points, remove it, run again.</td>
+</tr>
+<tr>
+<td><code>… is owned by …, not SYSTEM or Administrators; remove it and run again</code></td>
+<td>Windows: <code>%ProgramData%\PolarBot\data</code> or <code>\logs</code> exists but was made by another account. Check it, move or remove it, run again.</td>
+</tr>
+<tr>
+<td><code>… exists and is not a directory</code> / <code>… is a directory; remove it and run again</code></td>
+<td>Windows: a file is where a directory belongs (or the other way round, for the token file). Remove it.</td>
+</tr>
+<tr>
+<td><code>config.toml has unexpected permissions: fix or remove …</code></td>
+<td>Windows: <code>%ProgramData%\PolarBot\config.toml</code> is owned by someone else or has extra permissions. The bot reads it, so the installer will not use it as it is: if it is yours, delete it (it is recreated; copy your settings back) and run again.</td>
+</tr>
+<tr>
+<td><code>stored token has unexpected permissions; set it again with -TokenFile</code> / <code>… is not a regular file; set the token again with -TokenFile</code></td>
+<td>Windows: the stored token was changed by someone else. Run the install again with <code>--token-file</code> (a new token file) to replace it.</td>
+</tr>
+<tr>
+<td><code>… is a symbolic link; remove it and run again</code> / <code>… is a directory; remove it and run again</code></td>
+<td>macOS: the same for <code>/Library/Application Support/PolarSystems/polarbot/{data,credentials}</code>, <code>/Library/Logs/PolarSystems</code> and the token file.</td>
+</tr>
+<tr>
+<td><code>… is not a root-owned file; set the token again with --token or --token-file</code></td>
+<td>macOS: the stored token is not owned by root. Run the install again with <code>--token-file</code>.</td>
+</tr>
+<tr>
+<td><code>the new JRE (…) does not run; the previous JRE (if any) was put back</code></td>
+<td>The bundled runtime did not start on this system; the old one was restored. Report it with your OS version.</td>
+</tr>
+<tr>
+<td><code>installation failed (exit status N); see the output above</code></td>
+<td>The install script stopped. It prints what to do to go back to the previous version if the bot was already stopped.</td>
+</tr>
+</tbody>
+</table>

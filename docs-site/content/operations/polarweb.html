@@ -1,0 +1,179 @@
+<!--
+title: Run polarweb: account site, dashboard and docs search
+description: polarweb runs account.polarsystems.net, the dashboard and the docs search. How to install, configure and run the Java 21 service behind nginx.
+-->
+<h1 id="run-polarweb">Run polarweb</h1>
+<p><code>polarweb</code> is the program behind <code>account.polarsystems.net</code>, <code>dash.polarsystems.net</code> and the search on <code>docs.polarsystems.net</code>. It is a Java 21 jar behind nginx, with its own SQLite database. A second copy, <code>polarweb-testing</code>, serves the <code>-testing</code> hosts.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>polarweb</th>
+<th>polarweb-testing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td><code>polarweb</code></td>
+<td><code>polarweb-testing</code></td>
+</tr>
+<tr>
+<td>Port (loopback)</td>
+<td>8790</td>
+<td>8791</td>
+</tr>
+<tr>
+<td>Jar, config</td>
+<td><code>/opt/polarweb</code>, <code>/etc/polarweb</code></td>
+<td><code>/opt/polarweb-testing</code>, <code>/etc/polarweb-testing</code></td>
+</tr>
+<tr>
+<td>Database</td>
+<td><code>/var/lib/polarweb/polarweb.db</code></td>
+<td><code>/var/lib/polarweb-testing/polarweb.db</code></td>
+</tr>
+<tr>
+<td>Hosts</td>
+<td>account, dash, docs</td>
+<td>account-testing, dash-testing, docs-testing</td>
+</tr>
+<tr>
+<td>PolarManager client</td>
+<td><code>web</code> (can start and stop)</td>
+<td><code>web-testing</code> (cannot)</td>
+</tr>
+</tbody>
+</table>
+<p>The unit runs as the system user <code>polarweb</code> under the same kind of sandbox as PolarBot: read-only system, no home directories, no capabilities, only the internet, IPv6 and Unix sockets, and a writable state directory only. Every step that needs <code>sudo</code> is yours; &quot;Accounts and dashboard (polarweb)&quot; in <code>docs/deploy.md</code> lists the whole first-time order, including DNS, certificates and the Discord applications.</p>
+<h2 id="install-and-update">Install and update</h2>
+<p>On your workstation, with a clean checkout of what you ship:</p>
+<pre><code class="language-sh">./deploy/deploy.sh server polarweb-testing     # HEAD, builds polarweb.jar and ships it with deploy/
+./deploy/deploy.sh server polarweb             # the newest v* tag (or: polarweb &lt;ref&gt;)
+</code></pre>
+<p>On the server, from the staged directory:</p>
+<pre><code class="language-sh">cd ~/deploy/polarweb/src &amp;&amp; sudo ./deploy/polarweb/install.sh              # testing: polarweb-testing/src ... --testing
+</code></pre>
+<p><code>install.sh</code> creates the user <code>polarweb</code> and the group <code>polarweb-bot</code>, backs up the database to <code>/var/backups/polarweb/</code> (10 newest kept) before installing the jar, keeps the previous jar as <code>polarweb.jar.prev</code>, installs the unit and starts it. On the first run it installs <code>/etc/polarweb/config.toml</code> from a template and already asks for the secrets of the tables enabled in it (<code>[discord]</code>, <code>[manager]</code>). Edit the template afterwards (for example <code>client_id</code>) and restart the unit; to enable <code>[bot]</code>, edit it and run <code>install.sh</code> again.</p>
+<h3 id="credentials">Credentials</h3>
+<p><code>install.sh</code> makes the random secrets itself, never prints them and encrypts them with <code>systemd-creds</code>; it asks (hidden input) only for the two that come from elsewhere.</p>
+<table>
+<thead>
+<tr>
+<th>Credential</th>
+<th>Source</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>session_key</code></td>
+<td>generated</td>
+<td>hashes of email codes and recovery codes, form tokens</td>
+</tr>
+<tr>
+<td><code>device_key</code></td>
+<td>generated</td>
+<td>the trusted-device marks of the sign-in limiter</td>
+</tr>
+<tr>
+<td><code>audit_key</code></td>
+<td>generated</td>
+<td>the audit log's hash chain</td>
+</tr>
+<tr>
+<td><code>pepper</code></td>
+<td>generated</td>
+<td>added to every password before hashing</td>
+</tr>
+<tr>
+<td><code>totp_key</code></td>
+<td>generated</td>
+<td>encrypts authenticator-app secrets</td>
+</tr>
+<tr>
+<td><code>bot_api_key</code></td>
+<td>generated, only with a <code>[bot]</code> table</td>
+<td>shared with PolarBot: the same value is written to <code>/etc/polarweb/</code> and <code>/etc/polarbot/</code> in one run</td>
+</tr>
+<tr>
+<td><code>manager_token</code></td>
+<td>the PolarManager client's token</td>
+<td>taken from <code>/etc/polarmanager/handoff/&lt;client&gt;.token</code> when it exists (then deleted), else typed</td>
+</tr>
+<tr>
+<td><code>discord_client_secret</code></td>
+<td>typed, with a <code>[discord]</code> table</td>
+<td>the Discord application's OAuth2 secret</td>
+</tr>
+</tbody>
+</table>
+<p>Which of the last three are asked for depends on which tables are in the config, so enabling <code>[bot]</code> later is: edit the config, run <code>install.sh</code> again, restart the bot. <code>--reset NAME</code> replaces one credential.</p>
+<p>Each secret is at least 32 bytes (<code>discord_client_secret</code>: 16; <code>manager_token</code>: 32 to 256 printable characters) and has no trailing newline. polarweb refuses to start (exit status 78, not restarted) when one is missing or too short; the journal says which.</p>
+<h2 id="back-up-and-restore">Back up and restore</h2>
+<p>Back up, together:</p>
+<ol>
+<li><strong>The database</strong>: stop the unit and copy <code>/var/lib/polarweb/polarweb.db</code> (and <code>-wal</code>), or <code>sudo sqlite3 /var/lib/polarweb/polarweb.db &quot;VACUUM INTO '/var/backups/polarweb/manual.db'&quot;</code> while it runs. <code>install.sh</code> already makes a copy at every update.</li>
+<li><strong>The keys</strong>: <code>/etc/polarweb/*.cred</code> <strong>and</strong> <code>/var/lib/systemd/credential.secret</code>. The database holds data that only the keys can read, and the <code>.cred</code> files only decrypt on this machine (with its host key). Keep both in your encrypted backup. Without the keys a restored database has users who cannot sign in.</li>
+</ol>
+<p>What each key does when lost or changed:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>session_key</code></td>
+<td>Open email codes and links and <strong>every recovery code stop working</strong> (recovery codes are checked with it).</td>
+</tr>
+<tr>
+<td><code>pepper</code></td>
+<td>Every password stops working; everyone must reset.</td>
+</tr>
+<tr>
+<td><code>totp_key</code></td>
+<td>Every authenticator app stops working; its owners need a passkey or a recovery code.</td>
+</tr>
+<tr>
+<td><code>device_key</code></td>
+<td>Trusted-device marks reset; people get the extra checks again.</td>
+</tr>
+<tr>
+<td><code>audit_key</code></td>
+<td>Old audit rows no longer verify.</td>
+</tr>
+</tbody>
+</table>
+<p>Restore: stop the unit, put the database back (remove its <code>-wal</code> and <code>-shm</code>), start it. The jar must be the same version or newer than the one that wrote the database.</p>
+<h2 id="check-the-audit-log">Check the audit log</h2>
+<pre><code class="language-sh">sudo polarweb audit verify
+</code></pre>
+<p>Prints whether the hash chain is unbroken; it exits non-zero when a row was changed or removed. (<code>polarweb-testing audit verify</code> for the testing copy.)</p>
+<h2 id="accounts-and-roles-from-the-server">Accounts and roles from the server</h2>
+<p><code>install.sh</code> installs <code>/usr/local/sbin/polarweb</code> (<code>polarweb-testing</code>), which runs the program as the service user with its credentials. Every change is audited.</p>
+<pre><code class="language-sh">sudo polarweb account make-owner you@example.org      # the first owner: the account must exist and be confirmed
+sudo polarweb account demote-owner you@example.org
+sudo polarweb account recover person@example.org      # removes password and second steps, ends sign-ins, emails a reset link
+sudo polarweb role grant person@example.org game_admin            # all game servers
+sudo polarweb role grant person@example.org game_admin --game mc1 # one game server
+sudo polarweb role revoke person@example.org game_admin [--game mc1]
+</code></pre>
+<p><code>role grant</code> needs the person to have a passkey or an authenticator app. <code>recover</code> is for people who lost every way to sign in; make sure the request really comes from that address.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<pre><code class="language-sh">sudo systemctl status polarweb
+sudo journalctl -u polarweb -n 50 --no-pager
+curl -s -H 'Host: account.polarsystems.net' http://127.0.0.1:8790/healthz   # ok (testing: 8791, account-testing...)
+</code></pre>
+<ul>
+<li><strong>Exit 78 right after start:</strong> a secret or the config is wrong; the first journal line says which key. Fix, <code>sudo ./deploy/polarweb/install.sh</code> again.</li>
+<li><strong>421 from the site:</strong> the <code>Host</code> is not one of the configured hosts, or nginx does not pass it. Check <code>[hosts]</code> and the nginx file.</li>
+<li><strong>No emails:</strong> <code>sudo postqueue -p</code>, and <a href="email.html">Email for polarweb</a>.</li>
+<li><strong>&quot;PolarBot is not reachable&quot;:</strong> the bot has no internal API yet, or the socket group is wrong. Check <code>ls -l /run/polarbot/web.sock</code> (group <code>polarweb-bot</code>, mode 0660) and the bot's journal. The bot's drop-in needs <code>PrivateUsers=no</code> as well (its unit has <code>PrivateUsers=yes</code>, which hides the group).</li>
+<li><strong>&quot;The game-server manager is not reachable&quot;:</strong> <code>sudo systemctl status polarmanager</code>, and that the <code>web</code> client exists in its config and the token was installed (<code>install.sh</code> again).</li>
+<li><strong>Rate limited (429 from nginx):</strong> more than 10 requests a second from one address.</li>
+<li><strong>Roll back:</strong> stop the unit, copy <code>polarweb.jar.prev</code> over <code>polarweb.jar</code>, restore the backup from <code>/var/backups/polarweb/</code>, start it.</li>
+<li><strong>Uninstall:</strong> <code>sudo ./deploy/polarweb/install.sh --uninstall [--purge] [--testing]</code>; <code>--purge</code> also removes the config, credentials, database and backups, and the bot's <code>bot_api_key.cred</code>: remove the bot's drop-in (the <code>LoadCredentialEncrypted=bot_api_key</code> line) first, or the bot will not start.</li>
+</ul>

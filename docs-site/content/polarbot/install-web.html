@@ -1,0 +1,144 @@
+<!--
+title: PolarBot command visibility: OAuth and nginx
+description: Optional setup that lets staff commands show for your own permission levels instead of only Administrators, using Discord OAuth behind nginx.
+-->
+<h1 id="command-visibility-oauth-and-nginx">Command visibility: OAuth and nginx</h1>
+<p>Optional but recommended. Without it, every staff command is visible only to members with the
+<em>Administrator</em> permission. With it, after an Owner runs <code>/perms authorize</code> once, each role
+sees exactly the commands its <code>/perms</code> level allows. (The bot checks the level itself either
+way; this is about what Discord <em>shows</em>.) <a href="how-it-works.html#command-visibility">How it works</a>
+explains the mechanism, <a href="how-it-works/security-model.html#oauth-command-visibility">the security model</a> the OAuth
+details.</p>
+<p>What you set up here:</p>
+<ul>
+<li>a host name, e.g. <code>bot.example.org</code>, pointing at your server;</li>
+<li>nginx with a Let's Encrypt certificate, forwarding exactly four paths to the bot on
+<code>127.0.0.1:8787</code> (the OAuth callback, the health check and the public status page with its JSON);</li>
+<li>the redirect URL and the client secret in the Discord Developer Portal;</li>
+<li>two more encrypted credentials: <code>discord_client_secret</code> and <code>oauth_key</code>.</li>
+</ul>
+<p>Replace <code>bot.example.org</code> with your own host name everywhere below.</p>
+<h2 id="1-dns">1. DNS</h2>
+<p>Create an <code>A</code> (and, if your server has IPv6, <code>AAAA</code>) record for <code>bot.example.org</code> pointing at
+your server, or a <code>CNAME</code> to a name that already does. If your DNS provider can proxy traffic
+(e.g. Cloudflare's orange cloud), keep it <strong>DNS only</strong> until the first certificate exists, so
+Let's Encrypt can reach the server over plain HTTP.</p>
+<p>Check from any machine:</p>
+<pre><code class="language-sh">getent hosts bot.example.org
+</code></pre>
+<p>prints your server's address.</p>
+<h2 id="2-nginx-certbot-and-the-firewall">2. nginx, certbot and the firewall</h2>
+<p>Debian/Ubuntu:</p>
+<pre><code class="language-sh">sudo apt install nginx certbot
+</code></pre>
+<p>Fedora:</p>
+<pre><code class="language-sh">sudo dnf install nginx certbot
+sudo systemctl enable --now nginx certbot-renew.timer
+sudo firewall-cmd --permanent --add-service=http --add-service=https
+sudo firewall-cmd --reload
+sudo setsebool -P httpd_can_network_connect 1
+</code></pre>
+<p>On Fedora, SELinux by default forbids nginx to open network connections; the last command
+allows it to reach the bot on <code>127.0.0.1:8787</code>. Debian and Ubuntu start nginx and certbot's
+renewal timer on installation. If you run a firewall there, allow ports 80 and 443.</p>
+<p>Where site files go differs:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Site file</th>
+<th>Enable it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Debian/Ubuntu</td>
+<td><code>/etc/nginx/sites-available/bot.example.org</code></td>
+<td><code>sudo ln -sf /etc/nginx/sites-available/bot.example.org /etc/nginx/sites-enabled/bot.example.org</code></td>
+</tr>
+<tr>
+<td>Fedora</td>
+<td><code>/etc/nginx/conf.d/bot.example.org.conf</code></td>
+<td>(every <code>*.conf</code> there is loaded)</td>
+</tr>
+</tbody>
+</table>
+<p>The commands below use the Debian path in a variable; on Fedora set
+<code>SITE=/etc/nginx/conf.d/bot.example.org.conf</code> instead and skip the <code>ln</code> lines.</p>
+<h2 id="3-the-first-certificate">3. The first certificate</h2>
+<p>The full site refers to the certificate files, so <code>nginx -t</code> would fail before they exist.
+Start with the HTTP-only bootstrap site, which serves only Let's Encrypt's challenge files:</p>
+<pre><code class="language-sh">SITE=/etc/nginx/sites-available/bot.example.org
+sudo mkdir -p /var/www/letsencrypt
+sed 's/bot\.polarsystems\.net/bot.example.org/g' deploy/nginx-bot.polarsystems.net.bootstrap.conf | sudo tee &quot;$SITE&quot; &gt;/dev/null
+sudo ln -sf &quot;$SITE&quot; /etc/nginx/sites-enabled/bot.example.org
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/letsencrypt -d bot.example.org --deploy-hook &quot;systemctl reload nginx&quot;
+</code></pre>
+<ul>
+<li><code>sed … | sudo tee</code> copies the site from the repository with your host name in it.</li>
+<li><code>nginx -t</code> prints <code>syntax is ok</code> and <code>test is successful</code>.</li>
+<li>certbot asks for an e-mail address and the terms on its first run, then prints
+<code>Successfully received certificate.</code> and the paths under
+<code>/etc/letsencrypt/live/bot.example.org/</code>. Its timer renews the certificate, and the deploy
+hook reloads nginx after each renewal.</li>
+</ul>
+<h2 id="4-the-full-site">4. The full site</h2>
+<pre><code class="language-sh">sed 's/bot\.polarsystems\.net/bot.example.org/g' deploy/nginx-bot.polarsystems.net.conf | sudo tee &quot;$SITE&quot; &gt;/dev/null
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+</code></pre>
+<p>The site redirects HTTP to HTTPS, serves TLS 1.2/1.3 with HSTS and strict headers, forwards
+only <code>GET /oauth/callback</code>, <code>GET /healthz</code>, <code>GET /status</code> and <code>GET /status.json</code> to
+<code>127.0.0.1:8787</code>, answers everything else with 404 and keeps <strong>no access log</strong> (the callback URL
+carries a one-time code). The two status paths are cacheable for 30 seconds.</p>
+<p><strong>Updating from a release without the status page:</strong> the site file gained the <code>/status</code> and
+<code>/status.json</code> blocks, so run the two commands above again (<code>sed ... | sudo tee &quot;$SITE&quot;</code>, then
+<code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code>). Until you do, <code>/oauth/callback</code> keeps working and
+<code>/status</code> answers 404 from nginx.</p>
+<blockquote>
+<p><strong>nginx older than 1.25.1</strong> (Debian 12, Ubuntu 24.04) does not know <code>http2 on;</code>, and
+<code>nginx -t</code> reports <code>unknown directive &quot;http2&quot;</code>. Delete that line and write the two <code>listen</code>
+lines as <code>listen 443 ssl http2;</code> and <code>listen [::]:443 ssl http2;</code> instead.</p>
+</blockquote>
+<p>If your DNS is proxied (Cloudflare), you can turn the proxy on now; use SSL mode
+<strong>Full (strict)</strong>.</p>
+<h2 id="5-the-developer-portal">5. The Developer Portal</h2>
+<p>In <a href="https://discord.com/developers/applications" rel="noopener noreferrer">https://discord.com/developers/applications</a>, your application, <strong>OAuth2</strong>:</p>
+<ol>
+<li>under <strong>Redirects</strong>, add <code>https://bot.example.org/oauth/callback</code>. It must equal
+<code>&lt;public_url&gt;/oauth/callback</code> exactly, with the <code>public_url</code> from your config file
+(<a href="install.html#6-install-the-jar-and-the-config-file">Install, step 6</a>);</li>
+<li>choose <strong>Reset Secret</strong> and copy the client secret.</li>
+</ol>
+<h2 id="6-the-two-credentials">6. The two credentials</h2>
+<pre><code class="language-sh">sudo -v
+read -rsp &quot;Client secret: &quot; SECRET; echo
+printf '%s' &quot;$SECRET&quot; | sudo systemd-creds encrypt --name=discord_client_secret - /etc/polarbot/discord_client_secret.cred
+unset SECRET
+od -An -N32 -tx1 /dev/urandom | tr -d ' \n' | sudo systemd-creds encrypt --name=oauth_key - /etc/polarbot/oauth_key.cred
+sudo chmod 0600 /etc/polarbot/discord_client_secret.cred /etc/polarbot/oauth_key.cred
+</code></pre>
+<ul>
+<li>The client secret is read with hidden input, like the token.</li>
+<li><code>oauth_key</code> is 32 random bytes written as 64 hex characters, generated here and never shown.
+It signs the <code>/perms authorize</code> links and encrypts the stored refresh tokens. Generating a
+new one later makes every server run <code>/perms authorize</code> again.</li>
+</ul>
+<p>If you removed the two <code>LoadCredentialEncrypted=</code> lines from the unit earlier, install the unit
+again: <code>sudo install -m 0644 deploy/polarbot-jvm.service /etc/systemd/system/polarbot.service</code> and
+<code>sudo systemctl daemon-reload</code>.</p>
+<h2 id="7-restart-and-check">7. Restart and check</h2>
+<pre><code class="language-sh">sudo systemctl restart polarbot
+sudo journalctl -u polarbot -n 20 --no-pager | grep -i &quot;web server&quot;
+curl -sS https://bot.example.org/healthz; echo
+curl -sS https://bot.example.org/status.json; echo
+</code></pre>
+<ul>
+<li>The log shows <code>web server listening addr=127.0.0.1:8787</code>.</li>
+<li>The first <code>curl</code> prints <code>ok</code>, the second the status JSON (<code>version</code>, <code>channel</code>, <code>uptimeSecs</code>,
+<code>guilds</code>, <code>gatewayPingMs</code>, <code>startedAt</code>). (From the server itself, <code>curl -sS http://127.0.0.1:8787/healthz</code> checks
+the bot without nginx.)</li>
+</ul>
+<p>Then, in your Discord server, an Owner runs <code>/perms authorize</code>, opens the private link,
+approves, and sees &quot;PolarBot is authorized&quot;. Within seconds
+each role sees only the commands its level allows. <code>/perms list</code> shows the roles and levels.</p>

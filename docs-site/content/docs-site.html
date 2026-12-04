@@ -1,0 +1,62 @@
+<!--
+title: Build and host these docs
+description: How the PolarSystems docs are written in Markdown, built into a static site by the project's own site generator, and published.
+-->
+<h1 id="build-and-host-the-docs">Build and host the docs</h1>
+<p>These docs are Markdown in <code>docs/site/src/</code>, built into a static site by <code>polar-site</code>, the
+PolarSystems site generator (a Kotlin program in this repository). The navigation comes from
+<code>docs/site/src/SUMMARY.md</code>. Anyone can build and host a copy, for example on an internal network.</p>
+<h2 id="what-is-generated">What is generated</h2>
+<p>The PolarBot <a href="polarbot/reference/index.html">Reference</a> pages are generated from the source code
+by a test in <code>kt/polarbot</code> and checked in. The test fails when a page and the code
+differ, so after changing commands, config keys, migrations, credentials, the unit file or the
+log levels, regenerate them and commit the result:</p>
+<pre><code class="language-sh">POLAR_UPDATE_DOCS=1 ./gradlew :polarbot:test --tests '*DocsReference*'
+</code></pre>
+<p>Everything else is written by hand. The <a href="changelog.html">Changelog</a> is the repository's
+<code>CHANGELOG.md</code>, copied in when the site is built.</p>
+<h2 id="build">Build</h2>
+<pre><code class="language-sh">deploy/build-sites.sh docs     # or www, get, all (the default)
+</code></pre>
+<p>Java 21 or newer is needed. The script:</p>
+<ol>
+<li>runs the reference test, so a stale reference is never published;</li>
+<li>copies <code>docs/site/src/</code> to <code>build/sites-src/docs/</code> and puts the repository's <code>CHANGELOG.md</code> in as the
+changelog page;</li>
+<li>builds the site with <code>polar-site</code> into <code>build/sites/docs/</code> (not committed) and fails on any warning,
+such as a broken link or a missing page.</li>
+</ol>
+<p>Pages use only the site's own CSS. The site loads <strong>nothing</strong> from other hosts: no web fonts, no CDN, no analytics.
+Search is a form that sends a <code>GET</code> request to <code>/search</code> on the docs host. nginx proxies that path to <code>polarweb</code>,
+which answers from the index <code>search-index.json</code> that the build writes. Search does not work until <code>polarweb</code> is
+deployed.</p>
+<p>Build the docs with <code>deploy/build-sites.sh</code>, not by running <code>polar-site</code> on <code>docs/site/src/</code> directly: the script
+stages the changelog page from <code>CHANGELOG.md</code>.</p>
+<h2 id="host-it-with-nginx">Host it with nginx</h2>
+<p>The steps mirror the <a href="polarbot/install-web.html">OAuth callback site</a>, with
+<code>deploy/nginx-docs.polarsystems.net.bootstrap.conf</code> and <code>deploy/nginx-docs.polarsystems.net.conf</code>.
+Replace <code>docs.example.org</code> with your host name (Fedora: use
+<code>/etc/nginx/conf.d/docs.example.org.conf</code> as <code>SITE</code> and skip the <code>ln</code> lines).</p>
+<pre><code class="language-sh">SITE=/etc/nginx/sites-available/docs.example.org
+sudo mkdir -p /var/www/letsencrypt /var/www/docs.example.org
+sed 's/docs\.polarsystems\.net/docs.example.org/g' deploy/nginx-docs.polarsystems.net.bootstrap.conf | sudo tee &quot;$SITE&quot; &gt;/dev/null
+sudo ln -sf &quot;$SITE&quot; /etc/nginx/sites-enabled/docs.example.org
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/letsencrypt -d docs.example.org --deploy-hook &quot;systemctl reload nginx&quot;
+sed 's/docs\.polarsystems\.net/docs.example.org/g' deploy/nginx-docs.polarsystems.net.conf | sudo tee &quot;$SITE&quot; &gt;/dev/null
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+</code></pre>
+<p>Then publish a build (again after every change):</p>
+<pre><code class="language-sh">sudo rsync -a --delete build/sites/docs/ /var/www/docs.example.org/
+</code></pre>
+<p>or from a workstation, <code>rsync -a --delete build/sites/docs/ &lt;server&gt;:/var/www/docs.example.org/</code>
+with a user that may write there.</p>
+<p>The site:</p>
+<ul>
+<li>serves only <code>GET</code> and <code>HEAD</code>, never hidden files, and keeps <strong>no access log</strong>;</li>
+<li>sends HSTS, <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>, <code>Referrer-Policy: same-origin</code> and
+a Content-Security-Policy of <code>default-src 'none'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'</code>,
+so no scripts and no fonts;</li>
+<li>lets browsers cache scripts, styles and fonts for a week (their file names change with their
+content) and revalidate pages on every visit.</li>
+</ul>

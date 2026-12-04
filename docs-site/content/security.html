@@ -1,0 +1,46 @@
+<!--
+title: Security policy and how to report a vulnerability
+description: How to report a PolarSystems vulnerability privately, through GitHub Security Advisories or by email, and the security principles the project follows.
+-->
+<h1 id="security">Security</h1>
+<h2 id="reporting-a-vulnerability">Reporting a vulnerability</h2>
+<p>Report vulnerabilities <strong>privately</strong> through GitHub Security Advisories (&quot;Report a
+vulnerability&quot; on the repository's <em>Security</em> tab), or by email to
+<strong>contact@polarsystems.net</strong>. Please do not open public issues for security problems.</p>
+<p>Supported: the latest <code>stable</code> release.</p>
+<h2 id="principles">Principles</h2>
+<p>These hold for every component and are checked in review:</p>
+<ul>
+<li><strong>No secrets in config files or on command lines.</strong> Secrets are systemd credentials,
+encrypted at rest with the host key and only decrypted into the service's private
+credentials directory. A config file that contains a key called <code>token</code>, <code>secret</code>,
+<code>password</code> or <code>api_key</code> is refused.</li>
+<li><strong>No user URL is ever fetched.</strong> PolarBot analyses links by their text only. The only
+outbound connections are to Discord (also its CDN, for <code>/gif</code> images: Discord's own
+hosts only, no redirects, at most 8 MiB) and to the public domain lists you configure.</li>
+<li><strong>Least privilege.</strong> Services run as a throw-away system user (<code>DynamicUser=yes</code>) under a
+strict systemd sandbox: read-only system, no home directories, no new privileges, no
+capabilities, a system-call filter. See
+<a href="polarbot/how-it-works/security-model.html">PolarBot's security model</a>.</li>
+<li><strong>Minimal exposure.</strong> The only network listener is PolarBot's OAuth callback, on
+<code>127.0.0.1</code>, behind nginx with TLS; nginx forwards exactly two paths and keeps no access
+log.</li>
+<li><strong>Fail closed.</strong> Unknown commands need the highest level, unknown config keys stop the
+start, a list download that looks wrong keeps the previous list, an expired or reused OAuth
+link is refused.</li>
+<li><strong>Privacy by design.</strong> Flagged messages are not stored. See <a href="privacy.html">Privacy and data</a>.</li>
+</ul>
+<h2 id="accounts-and-the-dashboard">Accounts and the dashboard</h2>
+<p>How <code>polarweb</code> is run and sandboxed, and what each of its keys protects, is in <a href="operations/polarweb.html">Run polarweb</a>. What an account stores and for how long is in <a href="privacy.html">Privacy and data</a> and <a href="accounts/index.html">Your PolarSystems account</a>. Report problems the same way as above.</p>
+<h2 id="verifying-what-you-run">Verifying what you run</h2>
+<p>Today you build PolarBot from source, so what you run is what you checked out. Check that you
+are on the commit you expect before you build:</p>
+<pre><code class="language-sh">git fetch origin
+git status            # &quot;On branch stable&quot; and &quot;up to date with 'origin/stable'&quot;
+git log -1 --oneline  # the commit you are about to build
+</code></pre>
+<p>The running bot shows the commit it was built from in <code>/about</code> and in its first log line
+(<code>starting polarbot version=… rev=…</code>), so you can confirm the server runs that commit.</p>
+<p>Releases of the prebuilt jars come with SHA-256 checksums, and PolarInstall checks every
+download against them; how to check by hand, and what is still to come (signatures), is on
+<a href="security/verify-release.html">Verify a release</a>.</p>

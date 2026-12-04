@@ -1,0 +1,113 @@
+<!--
+title: How PolarSystems works: Discord, PolarBot and PolarManager
+body: docs-page
+description: How PolarBot, PolarManager, PolarBridge and PolarScript connect over the Discord gateway, WebSocket and loopback, self-hosted or hosted.
+-->
+<div class="docs-shell">
+<aside class="docs-side">
+<div class="toc">
+<input class="toc-toggle" type="checkbox" id="toc-toggle" aria-label="Show contents">
+<label class="toc-button" for="toc-toggle" aria-hidden="true">Contents</label>
+<nav aria-label="Page contents">
+<p class="toc-group">How it works</p>
+<ol>
+<li><a href="#overview">The short version</a></li>
+<li><a href="#parts">The parts</a>
+<ol><li><a href="#discord">Discord</a></li><li><a href="#polarbot">PolarBot</a></li><li><a href="#polarmanager">PolarManager</a></li><li><a href="#in-game">PolarBridge and PolarScript</a></li><li><a href="#polarinstall">PolarInstall</a></li></ol></li>
+<li><a href="#connections">Connections</a></li>
+<li><a href="#journeys">Two journeys</a>
+<ol><li><a href="#journey-scam">A scam message</a></li><li><a href="#journey-start">Starting a server</a></li></ol></li>
+<li><a href="#data">Where your data goes</a></li>
+<li><a href="#boundaries">Security boundaries</a></li>
+<li><a href="#next">Where it is going</a></li>
+</ol>
+</nav>
+</div>
+</aside>
+<div class="docs-main">
+<article class="doc-body">
+<h1>How it works</h1>
+<p class="lede">Discord is the control hub. Everything else runs on hardware you own and talks over connections you control. A hosted PolarBot is coming for anyone who would rather not run the bot.</p>
+
+<h2 id="overview">The short version</h2>
+<p>PolarBot connects to Discord. PolarManager runs your game servers. The two talk over WebSocket. Inside each game, PolarBridge (Minecraft) or PolarScript (Stormworks) talks to PolarManager over loopback on the same machine. The dashed line marks your hardware: Discord is the only part outside it.</p>
+<figure class="diagram">
+{{DIAGRAM}}
+<figcaption>The dashed line is the edge of your own hardware.</figcaption>
+</figure>
+
+<h2 id="parts">The parts</h2>
+<p>Each part has one job. Written in Kotlin and Java, with Lua inside Stormworks and SQL and shell where they fit.</p>
+<h3 id="discord">Discord</h3>
+<p>Where your community, your moderators and your commands live. Discord is the one outside service PolarSystems depends on. Members chat there, moderators press buttons on cards there, and admins type slash commands there.</p>
+<h3 id="polarbot">PolarBot <span class="tag">v0.4.0</span></h3>
+<p>Holds the Discord gateway connection. One running PolarBot serves any number of Discord servers. It scores every new and edited message in scanned channels from 0 to 100, locally, in about a millisecond, using the message's links, its text and the author's behaviour. It handles moderation commands with its own permission levels (<code>/perms</code>) and posts logs at a level from 0 to 10, batched for Discord's rate limits. Needs Java 21+ and about 200–400 MB of RAM. <a href="/polarbot">More about PolarBot</a>.</p>
+<h3 id="polarmanager">PolarManager <span class="tag">Linux</span></h3>
+<p>Runs on the machine that hosts your game servers. It starts, stops and restarts them as systemd units, relays chat between a game server and a Discord channel through PolarBot, and enforces a ban, kick, warning or mute everywhere a person is linked.</p>
+<h3 id="in-game">PolarBridge and PolarScript <span class="tag tag-test">testing</span></h3>
+<p>PolarBridge is a plugin or mod inside a Minecraft server or proxy. PolarScript is a Lua addon inside a Stormworks dedicated server. Both let PolarManager talk to and control the game, over loopback only.</p>
+<h3 id="polarinstall">PolarInstall</h3>
+<p>Puts it all in place. It checks the system, downloads a pinned Java runtime and <code>polarinstall.jar</code>, verifies both against SHA-256 and runs the installer, which sets up PolarBot and, on Linux, PolarManager. <a href="/download">Install guide</a>.</p>
+
+<h2 id="connections">Connections</h2>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Over</th><th scope="col">Crosses</th></tr></thead>
+<tbody>
+<tr><td>PolarBot</td><td>Discord</td><td>Discord gateway</td><td>The internet</td></tr>
+<tr><td>PolarBot</td><td>Public domain lists</td><td>Download</td><td>The internet</td></tr>
+<tr><td>PolarBot</td><td>PolarManager</td><td>WebSocket</td><td>Your hardware</td></tr>
+<tr><td>PolarManager</td><td>Game servers</td><td>systemd units</td><td>Same machine</td></tr>
+<tr><td>PolarBridge, PolarScript</td><td>PolarManager</td><td>Loopback</td><td>Same machine only</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="journeys">Two journeys</h2>
+<h3 id="journey-scam">A scam message</h3>
+<ol>
+<li>A member posts a message with a link in a scanned channel, or edits an old one.</li>
+<li>PolarBot scores it from the link, the text and the author's behaviour. The link is never opened.</li>
+<li>The message looks like a scam, so PolarBot posts a card in the log channel.</li>
+<li>A moderator presses <strong>Scam</strong>. The domain goes on the Discord server's block list. <strong>Not scam</strong> and <strong>Undo</strong> are there if PolarBot got it wrong.</li>
+<li>The flagged message is not stored anywhere. The card is the only record.</li>
+</ol>
+<h3 id="journey-start">Starting a server</h3>
+<ol>
+<li>An admin types <code>/server start game:mc1</code> in Discord.</li>
+<li>Discord delivers the command to PolarBot over the gateway.</li>
+<li>PolarBot passes it to PolarManager over WebSocket.</li>
+<li>PolarManager starts the systemd unit for <code>mc1</code>.</li>
+<li>PolarBridge inside the game talks to PolarManager over loopback, which is how chat relay and moderation reach the game.</li>
+<li><code>/server status</code> confirms it is running.</li>
+</ol>
+
+<h2 id="data">Where your data goes</h2>
+<p>When you self-host, these are the only things that leave your machine:</p>
+<ul>
+<li>Traffic to and from Discord, which PolarBot needs to work.</li>
+<li>Downloads of public domain lists used for scoring.</li>
+<li>Install downloads from the PolarSystems download site.</li>
+</ul>
+<p>Self-hosted, nothing goes to the PolarSystems project: no messages, player data, server data or telemetry. No account is needed and core features need no cloud API.</p>
+<p>With the <a href="/polarbot/hosted">hosted PolarBot</a> (coming), the bot reads messages on our server to score them. Flagged messages are not stored, and punishment history is kept for 180 days. PolarManager and the game plugins still run on your machine. <a href="/community">Join the Discord</a> for news on when it opens.</p>
+
+<h2 id="boundaries">Security boundaries</h2>
+<dl class="ref">
+<dt>Discord ⇄ PolarBot</dt><dd>The only internet-facing link at runtime. Protected by the bot token, which is asked for in a hidden prompt and never logged.</dd>
+<dt>PolarBot ⇄ PolarManager</dt><dd>WebSocket inside your hardware. Pairing with a one-time code is planned.</dd>
+<dt>PolarManager ⇄ games</dt><dd>Loopback only. Never expose this port to the network.</dd>
+<dt>Installer</dt><dd>Nothing runs that does not match its SHA-256 checksum.</dd>
+</dl>
+<p>Read the <a href="/security">security policy</a> for how to report problems.</p>
+
+<h2 id="next">Where it is going</h2>
+<p>Now: stability, polish and documentation. Next: more platforms, with ARM builds and containers. Later: plugin and scripting support, and PolarAPI as a shared interface across the parts. Accounts and a dashboard for Discord server settings are coming but not live.</p>
+
+<nav class="doc-pager" aria-label="More documentation">
+<a href="/docs">Reference</a>
+<a href="/download">Install PolarSystems</a>
+</nav>
+</article>
+</div>
+</div>

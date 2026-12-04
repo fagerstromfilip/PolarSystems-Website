@@ -1,0 +1,76 @@
+<!--
+title: Verify a PolarSystems release with SHA-256
+description: How to check that a PolarSystems release file from GitHub Releases or the download mirror is genuine, using the published SHA-256 checksums.
+-->
+<h1 id="verify-a-release">Verify a release</h1>
+<p>A release is a set of files published on GitHub Releases
+(<a href="https://github.com/fagerstromfilip/PolarSystems/releases" rel="noopener noreferrer">https://github.com/fagerstromfilip/PolarSystems/releases</a>) and mirrored at
+<code>{{GET_URL}}/&lt;tag&gt;/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>install.sh</code>, <code>install.ps1</code></td>
+<td>the bootstrap scripts of <a href="../polarinstall/install.html">PolarInstall</a>, with this release's version and every checksum below written into them</td>
+</tr>
+<tr>
+<td><code>polarinstall.jar</code>, <code>polarbot.jar</code>, <code>polarmanager.jar</code></td>
+<td>the programs</td>
+</tr>
+<tr>
+<td><code>polarsystems-deploy.tar.gz</code></td>
+<td>the repository's <code>deploy/</code> folder (install scripts, unit templates)</td>
+</tr>
+<tr>
+<td><code>SHA256SUMS</code></td>
+<td>the SHA-256 of every file above, in the format <code>sha256sum</code> writes (<code>&lt;hash&gt;  &lt;name&gt;</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The jars are built by the release workflow (<code>.github/workflows/release.yml</code>) from the tagged
+commit, on GitHub's servers, not on anyone's computer.</p>
+<h2 id="what-polarinstall-checks">What PolarInstall checks</h2>
+<ul>
+<li>The bootstrap script carries the SHA-256 of <code>polarinstall.jar</code> and the whole <code>SHA256SUMS</code>.
+It checks <code>polarinstall.jar</code> before running it, and PolarInstall checks <code>polarbot.jar</code>,
+<code>polarmanager.jar</code> and <code>polarsystems-deploy.tar.gz</code> against those sums before using them.
+A file that does not match is deleted and nothing is run.</li>
+<li>The Java runtime (Eclipse Temurin) is checked against a SHA-256 written into the bootstrap
+and kept in the repository (<code>install/jre.txt</code>), independent of the release.</li>
+<li>Because the script pins everything after it, the one thing you trust is <strong>the script you
+fetched</strong>: it comes over HTTPS from <code>get.polarsystems.net</code> (or from GitHub). That is why
+there is a <a href="../polarinstall/install.html#read-it-before-you-run-it">read-before-you-run form</a>, and
+why you can compare <code>install.sh</code> from both places.</li>
+<li>A download from the mirror that does not match falls back to GitHub; since the sums are
+the same, either source gives the same files or none.</li>
+</ul>
+<p><strong>What this does not give you yet: a signature.</strong> The checksums prove the files are the ones
+the script was made for, not who made the script. A signed <code>SHA256SUMS</code> (minisign, with a key
+kept offline on the maintainer's desktop and its public key compiled into PolarInstall and
+published here) is planned, not built; until it exists, trust rests on GitHub and this
+repository's CI.</p>
+<h2 id="checking-by-hand">Checking by hand</h2>
+<p>Download the files you want and <code>SHA256SUMS</code> from the same release, in one folder, then:</p>
+<p>macOS and Linux:</p>
+<pre><code class="language-sh">sha256sum -c --ignore-missing SHA256SUMS      # macOS: shasum -a 256 -c SHA256SUMS (all files must be present)
+</code></pre>
+<p>Expected: <code>OK</code> after every file you downloaded (<code>polarbot.jar: OK</code>). Any <code>FAILED</code> means do
+not use that file. A single file:</p>
+<pre><code class="language-sh">sha256sum polarbot.jar
+grep ' polarbot.jar$' SHA256SUMS
+</code></pre>
+<p>Both lines must show the same 64 characters.</p>
+<p>Windows (PowerShell):</p>
+<pre><code class="language-powershell">(Get-FileHash -Algorithm SHA256 .\polarbot.jar).Hash.ToLower()
+Select-String -Path .\SHA256SUMS -Pattern ' polarbot.jar$'
+</code></pre>
+<p>The sums baked into <code>install.sh</code> (the lines between <code>&lt;&lt;'POLARINSTALL_SUMS'</code> and
+<code>POLARINSTALL_SUMS</code>) are the lines of <code>SHA256SUMS</code> for the four jars and the tarball; the
+published <code>SHA256SUMS</code> also lists the two scripts, which cannot contain their own hash.</p>
+<p>Third-party downloads are pinned too: the Java runtime by SHA-256 in <code>install/jre.txt</code>.</p>
+<p>Anything that fails a check must not be run.</p>

@@ -1,0 +1,14 @@
+<!--
+title: Sign in with a passkey
+description: Passkeys are the safest way to sign in: they cannot be typed into a fake site and there is nothing to remember. How to add, use and remove one.
+-->
+<h1 id="passkeys">Passkeys</h1>
+<p>A passkey is the safest way to sign in: it cannot be typed into a fake site and there is nothing to remember. It lives on your phone, computer or security key and is unlocked with your fingerprint, face, device PIN or the key's own PIN.</p>
+<h2 id="add-one">Add one</h2>
+<p>Account page, <em>Security</em>, <em>Passkeys</em>, <em>Add a passkey</em>. Give it a name you will recognise, such as &quot;Laptop&quot;. Your browser asks you to confirm. You can have several; the list shows when each was added and last used.</p>
+<p>Passkeys need the small script <code>/static/webauthn.js</code> and a browser that supports passkeys. Without script, the sign-in page shows the password form.</p>
+<h2 id="sign-in-with-one">Sign in with one</h2>
+<p>Choose <em>Sign in with a passkey</em>. You do not type your email address.</p>
+<h2 id="remove-one">Remove one</h2>
+<p><em>Security</em>, <em>Passkeys</em>, <em>Remove</em>. This asks you to confirm with a passkey or authenticator app again. If it is your last second factor, add another first.</p>
+<p>Admin pages in the dashboard need at least one passkey or an <a href="authenticator-app.html">authenticator app</a>.</p>

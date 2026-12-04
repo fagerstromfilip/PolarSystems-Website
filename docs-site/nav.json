@@ -1,0 +1,337 @@
+[
+ {
+  "title": "",
+  "items": [
+   {
+    "title": "Introduction",
+    "path": "introduction.html"
+   },
+   {
+    "title": "Quick start",
+    "path": "quick-start.html"
+   }
+  ]
+ },
+ {
+  "title": "Everyone",
+  "items": [
+   {
+    "title": "Privacy and data",
+    "path": "privacy.html"
+   },
+   {
+    "title": "Security",
+    "path": "security.html",
+    "children": [
+     {
+      "title": "Verify a release",
+      "path": "security/verify-release.html"
+     }
+    ]
+   },
+   {
+    "title": "Changelog",
+    "path": "changelog.html"
+   }
+  ]
+ },
+ {
+  "title": "Accounts and dashboard",
+  "items": [
+   {
+    "title": "Your PolarSystems account",
+    "path": "accounts/index.html",
+    "children": [
+     {
+      "title": "Sign in",
+      "path": "accounts/sign-in.html"
+     },
+     {
+      "title": "Passkeys",
+      "path": "accounts/passkeys.html"
+     },
+     {
+      "title": "Authenticator app",
+      "path": "accounts/authenticator-app.html"
+     },
+     {
+      "title": "Recovery codes",
+      "path": "accounts/recovery-codes.html"
+     },
+     {
+      "title": "Devices and sign-ins",
+      "path": "accounts/devices.html"
+     },
+     {
+      "title": "Link Discord and game accounts",
+      "path": "accounts/linking.html"
+     },
+     {
+      "title": "Delete your account",
+      "path": "accounts/delete.html"
+     }
+    ]
+   },
+   {
+    "title": "Dashboard",
+    "path": "dashboard/index.html",
+    "children": [
+     {
+      "title": "Discord servers",
+      "path": "dashboard/discord-servers.html"
+     },
+     {
+      "title": "Game servers",
+      "path": "dashboard/game-servers.html"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "PolarBot",
+  "items": [
+   {
+    "title": "Overview",
+    "path": "polarbot/overview.html"
+   },
+   {
+    "title": "How it works",
+    "path": "polarbot/how-it-works.html",
+    "children": [
+     {
+      "title": "The scanner",
+      "path": "polarbot/how-it-works/scanner.html"
+     },
+     {
+      "title": "Security model",
+      "path": "polarbot/how-it-works/security-model.html"
+     }
+    ]
+   },
+   {
+    "title": "Reference",
+    "path": "polarbot/reference/index.html",
+    "children": [
+     {
+      "title": "Commands",
+      "path": "polarbot/reference/commands.html"
+     },
+     {
+      "title": "Configuration file",
+      "path": "polarbot/reference/configuration.html"
+     },
+     {
+      "title": "Credentials",
+      "path": "polarbot/reference/credentials.html"
+     },
+     {
+      "title": "Files and directories",
+      "path": "polarbot/reference/files.html"
+     },
+     {
+      "title": "Database",
+      "path": "polarbot/reference/database.html"
+     },
+     {
+      "title": "Log levels",
+      "path": "polarbot/reference/log-levels.html"
+     },
+     {
+      "title": "Command line and exit codes",
+      "path": "polarbot/reference/cli.html"
+     }
+    ]
+   },
+   {
+    "title": "Install (manual)",
+    "path": "polarbot/install.html",
+    "children": [
+     {
+      "title": "Command visibility: OAuth and nginx",
+      "path": "polarbot/install-web.html"
+     }
+    ]
+   },
+   {
+    "title": "Configure",
+    "path": "polarbot/configure.html"
+   },
+   {
+    "title": "Update",
+    "path": "polarbot/update.html"
+   },
+   {
+    "title": "Back up and restore",
+    "path": "polarbot/backup.html"
+   },
+   {
+    "title": "Roll back",
+    "path": "polarbot/rollback.html"
+   },
+   {
+    "title": "Uninstall",
+    "path": "polarbot/uninstall.html"
+   },
+   {
+    "title": "Troubleshooting",
+    "path": "polarbot/troubleshooting.html"
+   }
+  ]
+ },
+ {
+  "title": "PolarInstall",
+  "items": [
+   {
+    "title": "Install with PolarInstall",
+    "path": "polarinstall/install.html"
+   },
+   {
+    "title": "What it changes on your system",
+    "path": "polarinstall/changes.html"
+   },
+   {
+    "title": "Uninstall",
+    "path": "polarinstall/uninstall.html"
+   }
+  ]
+ },
+ {
+  "title": "Coming",
+  "items": [
+   {
+    "title": "PolarManager",
+    "path": "coming/polarmanager.html",
+    "children": [
+     {
+      "title": "How it works"
+     },
+     {
+      "title": "Reference"
+     },
+     {
+      "title": "Install (manual)"
+     },
+     {
+      "title": "Configure"
+     },
+     {
+      "title": "Update"
+     },
+     {
+      "title": "Back up and restore"
+     },
+     {
+      "title": "Roll back"
+     },
+     {
+      "title": "Uninstall"
+     },
+     {
+      "title": "Troubleshooting"
+     }
+    ]
+   },
+   {
+    "title": "PolarBridge",
+    "path": "coming/polarbridge.html",
+    "children": [
+     {
+      "title": "How it works"
+     },
+     {
+      "title": "Reference"
+     },
+     {
+      "title": "Install (manual)"
+     },
+     {
+      "title": "Configure"
+     },
+     {
+      "title": "Update"
+     },
+     {
+      "title": "Back up and restore"
+     },
+     {
+      "title": "Roll back"
+     },
+     {
+      "title": "Uninstall"
+     },
+     {
+      "title": "Troubleshooting"
+     }
+    ]
+   },
+   {
+    "title": "PolarScript",
+    "path": "coming/polarscript.html",
+    "children": [
+     {
+      "title": "How it works"
+     },
+     {
+      "title": "Reference"
+     },
+     {
+      "title": "Install (manual)"
+     },
+     {
+      "title": "Configure"
+     },
+     {
+      "title": "Update"
+     },
+     {
+      "title": "Back up and restore"
+     },
+     {
+      "title": "Roll back"
+     },
+     {
+      "title": "Uninstall"
+     },
+     {
+      "title": "Troubleshooting"
+     }
+    ]
+   },
+   {
+    "title": "Game servers",
+    "path": "coming/game-servers.html",
+    "children": [
+     {
+      "title": "Minecraft (Paper)"
+     },
+     {
+      "title": "Stormworks dedicated server"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Operations",
+  "items": [
+   {
+    "title": "Run polarweb",
+    "path": "operations/polarweb.html"
+   },
+   {
+    "title": "Email for polarweb",
+    "path": "operations/email.html"
+   }
+  ]
+ },
+ {
+  "title": "About these docs",
+  "items": [
+   {
+    "title": "Build and host the docs",
+    "path": "docs-site.html"
+   }
+  ]
+ }
+]

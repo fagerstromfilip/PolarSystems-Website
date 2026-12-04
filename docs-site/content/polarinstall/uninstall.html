@@ -1,0 +1,67 @@
+<!--
+title: Uninstall PolarInstall and what it set up
+description: --uninstall removes the service, the program and, on macOS and Windows, the bundled Java runtime. Your data is kept unless you ask otherwise.
+-->
+<h1 id="uninstall">Uninstall</h1>
+<p><code>--uninstall</code> removes what PolarInstall installed: the service, the program and (on macOS and
+Windows) the bundled Java runtime. <strong>By default your configuration, token, database and backups
+are kept</strong>, so a later install picks up where you left off. <code>--purge</code> deletes those too.</p>
+<p>Give the options to the one line, as on <a href="install.html#express-plan-and-unattended">Install with PolarInstall</a>:</p>
+<p>macOS and Linux:</p>
+<pre><code class="language-sh">curl -fsSL {{GET_URL}}/install.sh | sh -s -- --uninstall
+curl -fsSL {{GET_URL}}/install.sh | sh -s -- --uninstall --purge
+</code></pre>
+<p>Windows (PowerShell as Administrator):</p>
+<pre><code class="language-powershell">&amp; ([scriptblock]::Create((irm {{GET_URL}}/install.ps1))) --uninstall
+&amp; ([scriptblock]::Create((irm {{GET_URL}}/install.ps1))) --uninstall --purge
+</code></pre>
+<p>It lists what it will remove and asks <code>Remove now?</code> (default no); <code>--yes</code> skips the question,
+and <code>--plan</code> with <code>--uninstall</code> prints the commands and changes nothing. It never needs a token.
+(On Linux it removes PolarManager as well when it finds its unit.)</p>
+<h2 id="what-is-removed">What is removed</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Kept by default (removed with <code>--purge</code>)</th>
+<th>Always removed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linux</strong></td>
+<td><code>/etc/polarbot</code> (config and token), <code>/var/lib/private/polarbot</code> (database), <code>/var/backups/polarbot</code>; and for PolarManager <code>/etc/polarmanager</code>, <code>/var/lib/polarmanager</code>, <code>/var/backups/polarmanager</code> and the bot's <code>polarmanager_token.cred</code></td>
+<td>the units, <code>/opt/polarbot</code> jar, <code>/opt/polarmanager</code>, the polkit rule</td>
+</tr>
+<tr>
+<td><strong>macOS</strong></td>
+<td><code>/Library/Application Support/PolarSystems/polarbot</code> (config, token, database, backups), <code>/Library/Logs/PolarSystems</code>, the user and group <code>_polarbot</code></td>
+<td>the LaunchDaemon, <code>/Library/PolarSystems</code> (program and Java runtime)</td>
+</tr>
+<tr>
+<td><strong>Windows</strong></td>
+<td><code>%ProgramData%\PolarBot</code> (config, token, database, backups, logs)</td>
+<td>the Scheduled Task, <code>%ProgramFiles%\PolarSystems</code> (program and Java runtime)</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>--purge</code> on Linux, the bundled Java runtime in <code>/opt/polarsystems/jre</code> (present only if the
+installer had to copy one) is removed as well, but only when no PolarManager unit and no other PolarBot
+instance is left; otherwise it stays for them.</p>
+<p>On Linux the Java package and Tesseract stay installed: they belong to the system and other
+programs may use them (<code>sudo apt remove openjdk-25-jre-headless tesseract-ocr</code> if you want them
+gone). PolarInstall's download cache is not touched either; delete it by hand if you like:
+<code>~/.cache/polarinstall</code>, <code>/var/cache/polarinstall</code> or <code>%ProgramData%\PolarInstall</code>.</p>
+<p><code>--purge</code> <strong>cannot be undone</strong>: it deletes the database with every server's settings and
+punishment history. Make a <a href="../polarbot/backup.html">backup</a> first if you might want it.</p>
+<p>PolarInstall does not remove the bot from your Discord servers: kick it there (that also
+deletes that server's rows from the database, see the
+<a href="../polarbot/uninstall.html#remove-it-from-one-discord-server-only">manual Uninstall</a>), and delete
+the application in the Developer Portal if you are done with it.</p>
+<h2 id="without-polarinstall">Without PolarInstall</h2>
+<p>The same steps by hand are on <a href="../polarbot/uninstall.html">Uninstall PolarBot</a> (Linux). The scripts can also be run directly from an
+unpacked <code>polarsystems-deploy.tar.gz</code>: <code>sudo ./deploy/install.sh --uninstall [--purge]</code>,
+<code>sudo ./deploy/polarmanager/install.sh --uninstall [--purge]</code>,
+<code>sudo ./deploy/macos/install.sh --uninstall [--purge]</code>, or on Windows
+<code>powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\install.ps1 -Uninstall [-Purge]</code>.</p>
+<p>If something is refused, the messages and what to do are on <a href="install.html#troubleshooting">Troubleshooting</a>.</p>

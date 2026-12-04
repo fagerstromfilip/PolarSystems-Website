@@ -1,0 +1,56 @@
+<!--
+title: PolarBot reference
+description: Everything PolarBot has, without steps: commands, configuration, credentials, files, database, log levels and the command line.
+-->
+<h1 id="polarbot-reference">PolarBot reference</h1>
+<p>Everything PolarBot has, with no steps: the building blocks for the <em>ultra-manual</em> level.</p>
+<p>These pages are <strong>generated from the source code</strong> by a test in <code>kt/polarbot</code>
+(<code>DocsReferenceTest</code>). The test renders them from the real definitions (the registered commands
+and their level checks, the config structs, the systemd unit, the database after every
+migration, the log-level table) and fails when a checked-in page differs, so a change to the
+code cannot ship without its reference page. To regenerate after a change:</p>
+<pre><code class="language-sh">POLAR_UPDATE_DOCS=1 ./gradlew :polarbot:test --tests '*DocsReference*'
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="commands.html">Commands</a></td>
+<td>Every slash command and message command: subcommands, options (type, required, choices, limits), required level, DM availability</td>
+</tr>
+<tr>
+<td><a href="configuration.html">Configuration file</a></td>
+<td>Every config key with its type, default and meaning</td>
+</tr>
+<tr>
+<td><a href="credentials.html">Credentials</a></td>
+<td>The systemd credentials, their files and environment variables</td>
+</tr>
+<tr>
+<td><a href="files.html">Files and directories</a></td>
+<td>Every path an installation uses</td>
+</tr>
+<tr>
+<td><a href="database.html">Database</a></td>
+<td>Every table and column, with the personal data it holds and how long it is kept; the migrations</td>
+</tr>
+<tr>
+<td><a href="log-levels.html">Log levels</a></td>
+<td>What each log level 0–10 posts</td>
+</tr>
+<tr>
+<td><a href="cli.html">Command line and exit codes</a></td>
+<td><code>polarbot</code> usage, exit statuses (including 78), gateway intents</td>
+</tr>
+</tbody>
+</table>
+<p>The units and scripts themselves are in the repository:
+<a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/deploy/polarbot-jvm.service" rel="noopener noreferrer"><code>deploy/polarbot-jvm.service</code></a>,
+<a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/deploy/install.sh" rel="noopener noreferrer"><code>deploy/install.sh</code></a>,
+<a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/deploy/config.toml" rel="noopener noreferrer"><code>deploy/config.toml</code></a>
+and <a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/kt/polarbot/config.example.toml" rel="noopener noreferrer"><code>kt/polarbot/config.example.toml</code></a>.</p>

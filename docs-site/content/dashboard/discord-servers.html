@@ -1,0 +1,17 @@
+<!--
+title: Change PolarBot settings for a Discord server
+description: The dashboard lists the Discord servers with PolarBot where you are Admin or Owner. Open one to change logging, scanning and other settings.
+-->
+<h1 id="discord-servers">Discord servers</h1>
+<p>The home page lists the Discord servers that have PolarBot and where you are an Admin or the Owner. Open one to see its settings in groups: Logging, Permissions, Scanner, Welcome message, Raid protection and Role menus.</p>
+<ul>
+<li>PolarBot builds the list of settings itself, from the same code as its commands, so the dashboard and <code>/config</code>, <code>/scanner</code>, <code>/welcome</code> and <code>/raid</code> always agree.</li>
+<li>Your level on the server is shown. A setting that needs a higher level than yours is shown but cannot be changed.</li>
+<li><em>Save changes</em> applies every change or none. A wrong value is marked and nothing is saved.</li>
+<li>A saved change is posted in the server's log channel as &quot;changed by @you via the dashboard&quot;, with the old and new value. Without a log channel nothing is posted; the change is still in PolarBot's log and the site's audit log.</li>
+</ul>
+<h2 id="limits-in-this-version">Limits in this version</h2>
+<ul>
+<li>The scanner's lists (channel rules, exempt roles, allowed and blocked domains, custom phrases), the <strong>role levels</strong> of <code>/perms</code> and the welcome <strong>auto-role</strong> are read-only. Use PolarBot's commands for them.</li>
+<li>If PolarBot cannot be reached, the page says so and nothing is changed.</li>
+</ul>

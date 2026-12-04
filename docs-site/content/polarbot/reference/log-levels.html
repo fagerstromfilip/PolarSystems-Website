@@ -1,0 +1,72 @@
+<!--
+title: PolarBot log levels for the log channel
+description: Each Discord server picks with /config log-level how much PolarBot posts in its log channel, from 0 (nothing) to 10 (every gateway event).
+-->
+<h1 id="log-levels">Log levels</h1>
+<p>Each server chooses with <code>/config log-level</code> how much PolarBot posts in its log channel, from 0 (nothing) to 10 (every gateway event). Each level includes everything below it. The default is 2. Nothing that is logged is stored: events are batched (up to 10 embeds about every 2 seconds per server) and posted to the log channel only. Events in the log channel itself and the bot's own actions are never logged. Scanner flags appear as mod cards from level 1 when a log channel is set.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Adds</th>
+<th>Events</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Nothing is logged.</td>
+<td>–</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Adds scanner punishments: deletes, timeouts, kicks, bans and hacked accounts.</td>
+<td><code>ScannerAction</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Adds moderation done through PolarBot.</td>
+<td><code>BotModeration</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Adds every message the scanner flags.</td>
+<td><code>MessageFlagged</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Adds Discord's own moderation: bans, unbans, timeouts, kicks and AutoMod actions.</td>
+<td><code>BanAdd</code>, <code>BanRemove</code>, <code>NativeTimeout</code>, <code>NativeKick</code>, <code>AutoModExecution</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Adds members joining and leaving, and invites being created, deleted and used.</td>
+<td><code>MemberJoin</code>, <code>MemberLeave</code>, <code>InviteCreate</code>, <code>InviteDelete</code>, <code>InviteUse</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Adds deleted and edited messages, with the text before and after when known.</td>
+<td><code>MessageDelete</code>, <code>MessageBulkDelete</code>, <code>MessageEdit</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Adds changes to roles, channels, the server, emojis, stickers and webhooks.</td>
+<td><code>GuildObjectChange</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Adds nickname, avatar, username and role changes, and voice activity.</td>
+<td><code>NicknameChange</code>, <code>AvatarChange</code>, <code>MemberRoles</code>, <code>UsernameChange</code>, <code>Voice</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Adds reactions, threads, pins and every scan score with its reasons.</td>
+<td><code>Reaction</code>, <code>ThreadChange</code>, <code>PinsUpdate</code>, <code>ScanScore</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Adds every message, presence, typing, command and other Discord event.</td>
+<td><code>MessageCreate</code>, <code>Presence</code>, <code>Typing</code>, <code>Interaction</code>, <code>Gateway</code></td>
+</tr>
+</tbody>
+</table>

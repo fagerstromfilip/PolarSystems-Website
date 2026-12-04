@@ -1,0 +1,251 @@
+<!--
+title: PolarBot configuration file reference (TOML)
+description: Every section and key of PolarBot's TOML config file, by default /etc/polarbot/config.toml. Everything is optional; defaults are listed.
+-->
+<h1 id="configuration-file">Configuration file</h1>
+<p>PolarBot reads one TOML file: <code>--config &lt;path&gt;</code>, or <code>/etc/polarbot/config.toml</code> by default. Every section and every key is optional; the defaults below apply. Unknown keys are rejected at startup so typos are caught. An annotated example is <code>kt/polarbot/config.example.toml</code>.</p>
+<p><strong>Secrets never go in this file.</strong> A key named <code>token</code>, <code>secret</code>, <code>password</code> or <code>api_key</code> (any case, at any depth) makes the bot refuse to start. Secrets are <a href="credentials.html">systemd credentials</a>.</p>
+<p>Defaults shown are the Linux ones.</p>
+<h2 id="discord">[discord]</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev_guild_id</code></td>
+<td>integer (server ID), optional</td>
+<td>unset</td>
+<td>Register the slash commands in this one server only, where they appear at once (development). Unset: commands are registered globally. Must not be 0.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="database">[database]</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td>path</td>
+<td><code>/var/lib/polarbot/polarbot.db</code></td>
+<td>The SQLite database file. Its directory is the data directory: the threat-list and adult-list caches live next to it. The directory is created if missing and must be writable.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="log">[log]</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>level</code></td>
+<td>text (tracing filter)</td>
+<td><code>info</code></td>
+<td>What the process logs to stderr/journald: <code>error</code>, <code>warn</code>, <code>info</code>, <code>debug</code>, <code>trace</code>, or a filter such as <code>polarbot=debug,info</code>. An invalid value falls back to <code>info</code>. (Not the per-server Discord log level.)</td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td>true/false</td>
+<td>false</td>
+<td>Log JSON lines (for log collectors) instead of human-readable text.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scanner">[scanner]</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>refresh_hours</code></td>
+<td>integer, 1 to 720</td>
+<td>24</td>
+<td>How often each threat list and adult list is downloaded again, in hours. A failed download is retried after an hour; the cached list stays in use.</td>
+</tr>
+<tr>
+<td><code>max_list_bytes</code></td>
+<td>integer, 1 to 1073741824</td>
+<td>67108864</td>
+<td>Largest accepted list download in bytes (default 64 MiB). A larger download is aborted and the cached list is kept.</td>
+</tr>
+<tr>
+<td><code>threatlists</code></td>
+<td>array of <code>{ name, url }</code> tables</td>
+<td><code>destroylist</code>: https://raw.githubusercontent.com/phishdestroy/destroylist/main/list.txt&lt;br&gt;<code>discord-phishing-links</code>: https://raw.githubusercontent.com/nikolaischunk/discord-phishing-links/main/txt/domain-list.txt</td>
+<td>Phishing-domain lists (plain domain lists or hosts files). Setting it replaces the defaults; <code>[]</code> turns threat lists off. <code>name</code> must match <code>[a-z0-9_-]+</code> (at most 64 characters) and be unique: it names the cache file <code>&lt;data dir&gt;/threatlists/&lt;name&gt;.txt</code>. <code>url</code> must be https without credentials. A download that is empty, an HTML page or has no valid entries keeps the previous list.</td>
+</tr>
+<tr>
+<td><code>adultlists</code></td>
+<td>array of <code>{ name, url }</code> tables</td>
+<td><code>stevenblack-porn</code>: https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts</td>
+<td>Adult-site domain lists for the separate NSFW-link category (<code>/scanner nsfw-links</code>); they never raise the scam score. Same rules as <code>threatlists</code>, cached as <code>&lt;data dir&gt;/adultlists/&lt;name&gt;.txt</code>; <code>[]</code> turns the category off.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="web">[web]</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bind</code></td>
+<td>address:port</td>
+<td><code>127.0.0.1:8787</code></td>
+<td>Where the OAuth callback server listens. Keep it on localhost and let a reverse proxy (nginx) terminate TLS. The server only runs when both OAuth credentials are present.</td>
+</tr>
+<tr>
+<td><code>public_url</code></td>
+<td>https URL, no trailing slash</td>
+<td><code>https://bot.polarsystems.net</code></td>
+<td>Public base URL of the callback server. The OAuth redirect URI is <code>&lt;public_url&gt;/oauth/callback</code> and must be registered exactly like that in the Discord Developer Portal. Change it to your own domain.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="internal_api">[internal_api]</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>socket</code></td>
+<td>absolute path, optional</td>
+<td>unset</td>
+<td>Unix socket (mode 0660) the web dashboard uses to talk to the bot. Unset: no internal API. Needs the <code>bot_api_key</code> credential of at least 32 bytes; without it the API stays off and the bot keeps running.</td>
+</tr>
+<tr>
+<td><code>socket_group</code></td>
+<td>group name, optional</td>
+<td>unset</td>
+<td>Group that may connect to the socket: the bot gives the socket file to it after binding. If it cannot (no such group, not a member), the internal API does not start. Needs <code>socket</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dns_health">[dns_health]</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>true/false</td>
+<td>false</td>
+<td>Check the server's local DNS resolver and alert the owner when it stops working, and again when it recovers. See <code>docs/dns-health.md</code>.</td>
+</tr>
+<tr>
+<td><code>resolver</code></td>
+<td>address:port</td>
+<td><code>127.0.0.1:5335</code></td>
+<td>The resolver to probe over UDP (unbound).</td>
+</tr>
+<tr>
+<td><code>interval_secs</code></td>
+<td>integer, 10 to 3600</td>
+<td>60</td>
+<td>Seconds between two checks.</td>
+</tr>
+<tr>
+<td><code>timeout_secs</code></td>
+<td>integer, 1 to 30</td>
+<td>3</td>
+<td>Seconds to wait for one DNS answer; must be below <code>interval_secs</code>.</td>
+</tr>
+<tr>
+<td><code>failures_before_alert</code></td>
+<td>integer, 1 to 100</td>
+<td>3</td>
+<td>Failed checks in a row before the alert is sent (once).</td>
+</tr>
+<tr>
+<td><code>successes_before_recovery</code></td>
+<td>integer, 1 to 100</td>
+<td>2</td>
+<td>Good checks in a row before the &quot;working again&quot; message.</td>
+</tr>
+<tr>
+<td><code>canary_names</code></td>
+<td>array of DNS names, 1 to 8</td>
+<td><code>example.com</code>, <code>debian.org</code></td>
+<td>Names that must resolve; a check fails when none of them does.</td>
+</tr>
+<tr>
+<td><code>check_resolved</code></td>
+<td>true/false</td>
+<td>true</td>
+<td>Also run <code>resolvectl status</code> and alert when systemd-resolved has switched from <code>resolver</code> to its fallback server.</td>
+</tr>
+<tr>
+<td><code>dnssec_good_name</code></td>
+<td>DNS name or empty</td>
+<td><code>sigok.verteiltesysteme.net</code></td>
+<td>A correctly signed name that must resolve with the AD flag. Empty skips the check.</td>
+</tr>
+<tr>
+<td><code>dnssec_bad_name</code></td>
+<td>DNS name or empty</td>
+<td><code>sigfail.verteiltesysteme.net</code></td>
+<td>A deliberately mis-signed name that must give SERVFAIL (DNSSEC is validated). Empty skips the check.</td>
+</tr>
+<tr>
+<td><code>notify_user_id</code></td>
+<td>integer (user ID), optional</td>
+<td>the application owner</td>
+<td>Discord user to DM the alert to. Must not be 0.</td>
+</tr>
+<tr>
+<td><code>notify_channel_id</code></td>
+<td>integer (channel ID), optional</td>
+<td>unset</td>
+<td>Post the alert in this channel instead of a DM. Must not be 0.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="example">Example</h2>
+<p>A production file usually needs only the public URL of the OAuth callback:</p>
+<pre><code class="language-toml">[log]
+level = &quot;info&quot;
+
+[web]
+public_url = &quot;https://bot.example.org&quot;
+</code></pre>

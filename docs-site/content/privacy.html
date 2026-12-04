@@ -1,0 +1,306 @@
+<!--
+title: PolarBot privacy and data: what is stored and for how long
+description: What PolarBot processes and stores, where and for how long, so whoever runs it can write a privacy notice and answer members' questions.
+-->
+<h1 id="privacy-and-data">Privacy and data</h1>
+<p>Whoever runs a component (the <em>operator</em>) is responsible for the data it handles. When you
+self-host, nothing is sent to the PolarSystems project. A hosted PolarBot is coming; with it, the bot
+reads messages on the project's server to score them, does not store flagged messages and keeps
+punishment history for 180 days. This page says exactly what
+PolarBot processes, what it stores, where, and for how long, so operators can write their own
+privacy notice and answer their members' questions. Today it covers PolarBot; the other
+components will be added as they ship: so far PolarBot and the PolarSystems account site
+(<code>polarweb</code>).</p>
+<h2 id="polarbot-in-short">PolarBot in short</h2>
+<ul>
+<li><strong>Messages are analysed in memory and not stored.</strong> A flagged message is shown on a mod
+card in the server's log channel; that card, in Discord, is the only record.</li>
+<li><strong>The only personal data kept in the database is punishment history, moderator notes and
+tickets</strong>: bans, unbans, kicks, timeouts and warnings, the notes moderators write with
+<code>/note</code>, with the user's and the moderator's Discord IDs, the reason or note text and the
+time, and for each ticket (<code>/ticket</code>) the opener's ID, the thread and the times. Each entry
+is deleted after <strong>180 days</strong> (a ticket: after it was closed).</li>
+<li><strong><code>/check</code> stores nothing.</strong> The text and images a member gives <code>/check</code> (or <code>/scanner analyze</code>)
+are analysed in memory, the text in an image is read by the Tesseract program on your server,
+and the image, the text and the result are never stored or logged; only the member sees the
+answer.</li>
+<li><strong>No user URL is ever fetched.</strong> Links are judged by their text. PolarBot talks only to
+Discord (including its CDN, for the images someone gives <code>/gif</code>, <code>/check</code> or <code>/scanner analyze</code>) and downloads the public domain lists you configure.</li>
+<li>Members can see everything stored about them with <strong><code>/privacy my-data</code></strong> (also in a DM with
+the bot); <code>/privacy info</code> summarises this page.</li>
+</ul>
+<h2 id="polarsystems-accounts-polarweb">PolarSystems accounts (<code>polarweb</code>)</h2>
+<p>The account site (<code>account.</code> host), the dashboard (<code>dash.</code>) and the documentation search are one program, <code>polarweb</code>.
+It keeps one SQLite database (<code>polarweb.db</code>) on the operator's machine. Nothing is copied from PolarBot or the game-server
+manager: what they know about a person is fetched live when the person asks for it (the data download) or when a page
+needs it.</p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Personal?</th>
+<th>Kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Account (<code>accounts</code>): email address, display name, password as an Argon2id hash with a server-side pepper, when it was made and verified</td>
+<td>Yes</td>
+<td>Until the person deletes it; an account whose address is never confirmed is deleted after <strong>7 days</strong></td>
+</tr>
+<tr>
+<td>Passkeys (public key, name, dates), authenticator app secret (encrypted), recovery codes (hashes only)</td>
+<td>Yes</td>
+<td>Until removed or the account is deleted</td>
+</tr>
+<tr>
+<td>Sign-ins and sessions (<code>signins</code>, <code>sessions</code>): device label (browser and system), shortened IP address, times; session tokens only as hashes</td>
+<td>Yes</td>
+<td>Ended sign-ins are deleted after <strong>30 days</strong></td>
+</tr>
+<tr>
+<td>Devices (<code>devices</code>) and failure counters: a random device ID, failed attempts</td>
+<td>Pseudonymous</td>
+<td>A device unused for 400 days</td>
+</tr>
+<tr>
+<td>Emailed codes and links (<code>email_codes</code>), sign-in handoffs, Discord link states</td>
+<td>Only as hashes</td>
+<td>Until used or expired, then deleted by the hourly clean-up</td>
+</tr>
+<tr>
+<td>The Discord link (<code>discord_links</code>): the Discord user ID of the linked account</td>
+<td>Yes</td>
+<td>Until unlinked or the account is deleted</td>
+</tr>
+<tr>
+<td>Role grants (<code>role_grants</code>)</td>
+<td>Yes</td>
+<td>Until revoked or the account is deleted</td>
+</tr>
+<tr>
+<td>Audit log (<code>audit</code>): what happened, when, the result, shortened IP address, device label, the account (see below)</td>
+<td>Yes</td>
+<td><strong>1 year</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Audit log.</strong> Every entry is chained to the one before it with a keyed hash, so an owner can check that nothing was
+changed (<code>polarweb audit verify</code>, or &quot;Verify chain&quot; in the dashboard). When an account is deleted, its entries stay
+but the account is replaced by a pseudonymous ID that nobody can trace back without the server's secret key. When
+the 1-year limit deletes old entries, the hash of the last one deleted is kept, so the rest still verifies.</li>
+<li><strong>Data download and deletion.</strong> &quot;Download my data&quot; on the account site gives one JSON file with everything above
+that belongs to the account, plus what PolarBot and the manager store about the linked Discord account. It never
+contains a password, hash, code or secret. &quot;Delete my account&quot; removes the account, its passkeys, authenticator app,
+recovery codes, sign-ins and Discord link at once, rewrites its audit entries to the pseudonymous ID, and sends a
+confirmation mail to the old address. By default it first asks the manager to unlink the person's game accounts;
+if a ban or mute is in force the manager refuses, nothing is deleted, and the person can untick the box to delete
+the account and keep the game links. Both need a fresh step-up (password, passkey, authenticator app or recovery
+code). An owner account cannot be deleted on the web; the operator first runs <code>polarweb account demote-owner</code>.</li>
+<li><strong>Passwords and the breach list.</strong> A new password is checked against the Have I Been Pwned range API
+(<code>api.pwnedpasswords.com</code>): only the <strong>first 5 characters of the password's SHA-1 hash</strong> leave the server, never the
+password or its full hash. If that service does not answer, a built-in list of common passwords is used instead.</li>
+<li><strong>Cookies.</strong> Only what a sign-in needs: a session cookie per site, a device cookie (a random ID) and short-lived
+cookies for steps in progress. No analytics, no advertising, nothing from other hosts.</li>
+<li><strong>Logs.</strong> The service logs route templates, status codes and a short keyed reference to an account, never an email
+address, password, token or code. The audit log above is the record of what people did.</li>
+<li><strong>Mail.</strong> Sign-up, reset and security notices go through the operator's mail server (<code>smtp_host</code>).</li>
+</ul>
+<h2 id="what-is-processed-in-memory">What is processed in memory</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Why</th>
+<th>How long</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Message text, attachment names, mentions, the author's account age and join date</td>
+<td>Scanning</td>
+<td>While the message is scanned (milliseconds)</td>
+</tr>
+<tr>
+<td>Per-member fingerprints of recent messages (a 64-bit hash, channel and message ID, time; at most 32 per member and server)</td>
+<td>Hacked-account and flood detection</td>
+<td>Each entry 2 minutes (swept every minute)</td>
+</tr>
+<tr>
+<td>The last 200 messages per channel (Discord's own data, in the bot's cache)</td>
+<td>&quot;Before/after&quot; text of edits and deletes in the log channel</td>
+<td>Until pushed out or the bot restarts</td>
+</tr>
+<tr>
+<td>Members, roles and channels of the servers the bot is in</td>
+<td>Permission and hierarchy checks</td>
+<td>Until the bot restarts</td>
+</tr>
+<tr>
+<td>The image and caption given to <code>/gif</code> or Make GIF</td>
+<td>Making the GIF</td>
+<td>While the GIF is made (seconds); the GIF is sent and not kept</td>
+</tr>
+<tr>
+<td>The channel's last 50 messages, for <code>/steal</code></td>
+<td>Finding the newest image someone else posted</td>
+<td>While the command runs (seconds)</td>
+</tr>
+<tr>
+<td>The times of your <code>/ping</code>s in the last 10 minutes</td>
+<td><code>/ping</code>'s mood and its easter egg</td>
+<td>10 minutes, or until the bot restarts</td>
+</tr>
+<tr>
+<td>The text and images given to <code>/check</code>, &quot;Check with PolarBot&quot; or <code>/scanner analyze</code>; an image is re-encoded into a temporary file (deleted right after) and read by <code>tesseract</code></td>
+<td>Rating the text, and the text in the image</td>
+<td>While the command runs (seconds, at most 10 for reading an image); nothing is stored or logged, only the user ID and the rating are logged. <code>/check</code> is limited to 5 uses a minute per person, counted in memory</td>
+</tr>
+<tr>
+<td>Join times and account ages of new members (at most 100 per server)</td>
+<td>Raid detection</td>
+<td>Until pushed out by newer joins or the bot restarts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-is-stored-and-for-how-long">What is stored, and for how long</h2>
+<p>All of it is in one SQLite database on the operator's machine. The complete list of tables and
+columns is generated from the code in <a href="polarbot/reference/database.html">Database</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Personal?</th>
+<th>Kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Punishment history (<code>mod_actions</code>, <code>warnings</code>)</td>
+<td>Yes: user and moderator IDs, reason, time</td>
+<td>180 days, purged every hour</td>
+</tr>
+<tr>
+<td>Moderator notes (<code>mod_notes</code>)</td>
+<td>Yes: the user's and the author's IDs, the note text, time</td>
+<td>180 days, purged every hour</td>
+</tr>
+<tr>
+<td>Tickets (<code>tickets</code>)</td>
+<td>Yes: the opener's ID, the thread and channel IDs, open and close time, the close reason (up to 200 characters); never the conversation</td>
+<td>180 days after the ticket was closed, purged every hour; open tickets stay until closed</td>
+</tr>
+<tr>
+<td>Training examples (<code>training_examples</code>)</td>
+<td>No: anonymized (mentions, IDs, names, invite codes, e-mail addresses and link paths replaced); no server or user ID; the day only</td>
+<td>Until the operator exports them (<code>polarbot export-training</code>), which deletes them</td>
+</tr>
+<tr>
+<td><code>/perms authorize</code> grant (<code>guild_oauth</code>)</td>
+<td>The ID of the admin who authorized; the OAuth refresh token, encrypted</td>
+<td>Until replaced, revoked, or the bot leaves the server</td>
+</tr>
+<tr>
+<td>Scanner counters (<code>scan_stats</code>)</td>
+<td>No: two numbers per server and day</td>
+<td>30 days</td>
+</tr>
+<tr>
+<td>Raid mode and detected waves (<code>raid_state</code>, <code>raid_events</code>), channel locks (<code>channel_locks</code>, <code>channel_lock_overwrites</code>)</td>
+<td>No: times, a count of joins, channel, role and member IDs of the permissions a lock changed</td>
+<td>While raid mode or a lock lasts (waves: 30 days); until the bot leaves the server</td>
+</tr>
+<tr>
+<td>Custom scam phrases (<code>custom_phrases</code>)</td>
+<td>No: the server's own words</td>
+<td>Until the bot leaves the server</td>
+</tr>
+<tr>
+<td>Welcome message and auto-role (<code>welcome_settings</code>), role menus (<code>role_menus</code>, <code>role_menu_roles</code>)</td>
+<td>No: the server's own text, channel and role IDs</td>
+<td>Until the bot leaves the server</td>
+</tr>
+<tr>
+<td>Server settings, <code>/perms</code> roles, scanner rules, allow/block lists</td>
+<td>No</td>
+<td>Until the bot leaves the server</td>
+</tr>
+</tbody>
+</table>
+<p>Notes about a member are <strong>moderator records</strong>, treated like the punishment history: the member
+can see them with <code>/privacy my-data</code> (the text, the server and the date, not which moderator
+wrote it), and they are not deleted on request before the 180 days are up. A server's moderators
+can remove a note earlier with <code>/note remove</code>. Moderators also see the notes about a member in
+<code>/lookup</code>. The note text is not copied to the log channel; when a note is added or removed the log
+shows who it concerns, which moderator did it and the note's id, and nothing else.</p>
+<p>The <strong>weekly report</strong> is computed from counters and counts already kept (scanner counters, the
+punishment history, notes and raid waves) and posted in the log channel as counts only: no message
+text, and no user names beyond the moderators' action counts. It stores one thing, the week it was
+last sent.</p>
+<p>When the bot is removed from a server, <strong>every row of that server is deleted at once</strong>,
+including its punishment history and notes.</p>
+<h2 id="what-goes-to-discord">What goes to Discord</h2>
+<ul>
+<li><strong>Log channel posts.</strong> Depending on the server's <a href="polarbot/reference/log-levels.html">log level</a>,
+PolarBot posts events (from scanner punishments at level 1 up to every message at level 10)
+in the server's own log channel. They are stored by Discord like any message, under the
+server's control. PolarBot does not keep them.</li>
+<li><strong>Log everything</strong> (off by default; an admin turns it on with <code>/config log-everything</code>). Then
+PolarBot <strong>copies the full text of every message and edit</strong> in the server, with attachment
+names, sizes and links, embeds, stickers and polls, PolarBot's own messages and actions, and the
+name, channel and IDs of every other Discord event, into the log channel. Members' messages are
+therefore stored a second time, by Discord, in that channel. A server that turns this on should
+say so in its own privacy notice and keep the log channel staff-only. PolarBot itself still
+keeps nothing.</li>
+<li><strong>Moderation tool entries.</strong> <code>/purge</code>, <code>/slowmode</code>, <code>/lock</code>, <code>/unlock</code>, raid mode and <code>/note</code>
+post a short entry in the log channel (log level 2 or higher): who did it, where and how many,
+never the deleted text or the note's text. <code>/purge</code> stores nothing at all.</li>
+<li><strong>Mod cards</strong> contain the flagged message's text and its domains, so moderators can decide.</li>
+<li><strong>Audit log reasons</strong> for actions the scanner takes (<code>PolarBot scanner: score 97</code>).</li>
+</ul>
+<h2 id="what-the-operators-system-logs">What the operator's system logs</h2>
+<p>The service logs to the system journal (<code>journalctl -u polarbot</code>). Log lines contain <strong>server,
+channel and user IDs</strong> (for example &quot;scanner flagged a message&quot; with the author's ID and the
+score) but never message text, tokens or secrets. How long the journal keeps them is the
+operator's choice (<code>/etc/systemd/journald.conf</code>, <code>MaxRetentionSec=</code>). nginx keeps no access log
+for the OAuth callback.</p>
+<h2 id="outbound-connections">Outbound connections</h2>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>discord.com</code>, <code>gateway.discord.gg</code></td>
+<td>The Discord API and gateway</td>
+</tr>
+<tr>
+<td>The configured threat lists and adult-site lists (by default <code>raw.githubusercontent.com</code>)</td>
+<td>Downloading the domain lists, every 24 hours</td>
+</tr>
+<tr>
+<td><code>discord.com/api/oauth2/token</code></td>
+<td>Only when a server uses <code>/perms authorize</code></td>
+</tr>
+<tr>
+<td><code>api.pwnedpasswords.com</code></td>
+<td><code>polarweb</code> only: the first 5 characters of a new password's SHA-1 hash, to refuse leaked passwords</td>
+</tr>
+<tr>
+<td><code>discord.com/api</code></td>
+<td><code>polarweb</code> only: when a person links their Discord account (OAuth)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="for-operators">For operators</h2>
+<ul>
+<li>Point your members to <code>/privacy info</code> and <code>/privacy my-data</code>, and name a contact for data
+questions. Requests to delete an entry before 180 days go to the server's staff, who can
+remove a note with <code>/note remove</code> and anything else by hand (see <a href="polarbot/reference/database.html">Database</a>); a bot that leaves a
+server deletes everything of that server.</li>
+<li>If you change retention or add logging, update your own privacy notice.</li>
+</ul>

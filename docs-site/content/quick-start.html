@@ -1,0 +1,63 @@
+<!--
+title: Quick start: run PolarBot on your Discord server
+description: From nothing to a running PolarBot: create the Discord application, install with PolarInstall, invite the bot, set the log channel and permission levels.
+-->
+<h1 id="quick-start">Quick start</h1>
+<p>The shortest path from nothing to a running PolarBot that watches your Discord server. Every step links to the full page if you want the details.</p>
+<blockquote><p><strong>Back up first.</strong> If you already run servers on this machine, back up their data before installing anything.</p></blockquote>
+
+<h2 id="needs">What you need</h2>
+<table>
+<thead><tr><th>Item</th><th>Requirement</th></tr></thead>
+<tbody>
+<tr><td>System</td><td>Windows 10 or 11 (64-bit), macOS, or Linux with systemd 250+. The guides in these docs are written for Linux.</td></tr>
+<tr><td>Java</td><td>21 or newer. PolarInstall downloads a pinned runtime for you.</td></tr>
+<tr><td>Memory</td><td>About 200–400 MB of RAM for PolarBot.</td></tr>
+<tr><td>Discord</td><td>A Discord application with a bot user, and permission to add it to your server.</td></tr>
+</tbody>
+</table>
+
+<h2 id="discord-application">1. Create the Discord application</h2>
+<ol>
+<li>Open the <a href="https://discord.com/developers/applications">Discord Developer Portal</a> and create an application. Its name is what members see.</li>
+<li>Under <strong>Bot</strong>, enable the three privileged gateway intents: <strong>Server Members</strong>, <strong>Presence</strong> and <strong>Message Content</strong>. Without them Discord closes the connection and PolarBot exits with status 78 (see <a href="/polarbot/reference/cli.html">Command line and exit codes</a>).</li>
+<li>Under <strong>Bot → Reset Token</strong>, copy the token. The installer asks for it in a hidden prompt. It is stored as an encrypted credential, never in the config file (see <a href="/polarbot/reference/credentials.html">Credentials</a>).</li>
+</ol>
+
+<h2 id="install">2. Install with PolarInstall</h2>
+<p>macOS and Linux:</p>
+<pre><code>curl -fsSL {{GET_URL}}/install.sh | sh</code></pre>
+<p>Windows, in PowerShell as Administrator:</p>
+<pre><code>[Net.ServicePointManager]::SecurityProtocol='Tls12'; irm {{GET_URL}}/install.ps1 | iex</code></pre>
+<p>PolarInstall checks the system, downloads a pinned Java runtime and <code>polarinstall.jar</code>, verifies each against SHA-256 and runs it. Nothing runs that does not match its checksum. On Linux it also installs PolarManager.</p>
+<p>Prefer to look first? Download the script, read it, and see the exact commands without changing anything:</p>
+<pre><code>curl -fsSLO {{GET_URL}}/install.sh
+less install.sh
+sh install.sh --plan</code></pre>
+<p>Details: <a href="/polarinstall/install.html">Install with PolarInstall</a>, <a href="/polarinstall/changes.html">what it changes on your system</a>, <a href="/security/verify-release.html">verify a release by hand</a> and the <a href="/polarbot/install.html">manual install</a>.</p>
+
+<h2 id="invite">3. Invite the bot</h2>
+<p>Invite the bot to your Discord server from the Developer Portal (<strong>OAuth2 → URL Generator</strong>, scope <code>bot</code> and <code>applications.commands</code>). Give its role a place above the members it should moderate: PolarBot can only act on members below its own role. See <a href="/polarbot/install.html">Install (manual)</a> for the permissions it needs.</p>
+
+<h2 id="setup">4. Choose the log channel</h2>
+<p>In a channel only moderators can see, run:</p>
+<pre><code>/setup log_channel:#mod-log</code></pre>
+<p>Moderator cards for flagged messages and the server's log go there. See <a href="/polarbot/reference/commands.html#setup">/setup</a>.</p>
+
+<h2 id="perms">5. Give your team their levels</h2>
+<p>PolarBot has four levels of its own: <strong>User</strong>, <strong>Moderator</strong>, <strong>Admin</strong> and <strong>Owner</strong>. The server owner and members with Discord's Administrator permission are Owners. Give your moderator and admin roles their levels with <code>/perms set</code>, and check them with <code>/perms list</code>.</p>
+<p>Until an Owner runs <code>/perms authorize</code>, Discord shows most commands to Administrators only; the bot checks levels itself either way. Command visibility needs the OAuth setup described in <a href="/polarbot/install-web.html">Command visibility: OAuth and nginx</a>. Full rules: <a href="/polarbot/how-it-works.html#permission-levels">Permission levels</a>.</p>
+
+<h2 id="log-level">6. Pick a log level</h2>
+<p><code>/config log-level</code> sets how much PolarBot posts in the log channel, from 0 (nothing) to 10 (every gateway event). The default is 2. Each level includes everything below it; see <a href="/polarbot/reference/log-levels.html">Log levels</a>.</p>
+
+<h2 id="scanner">7. Tune the scanner</h2>
+<p>The scanner scores every new and edited message from 0 to 100 and posts a card with <strong>Scam</strong>, <strong>Not scam</strong> and <strong>Undo</strong> buttons. Adjust it with <code>/scanner</code>; read <a href="/polarbot/how-it-works/scanner.html">The scanner</a> to see how scores are made.</p>
+
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="/polarbot/configure.html">Configure</a> the config file.</li>
+<li><a href="/polarbot/backup.html">Back up and restore</a>, <a href="/polarbot/update.html">update</a> and <a href="/polarbot/rollback.html">roll back</a>.</li>
+<li><a href="/polarbot/troubleshooting.html">Troubleshooting</a> when something is off.</li>
+<li>Questions: the <a href="https://discord.gg/JUjhp4tD4j">Discord community</a>.</li>
+</ul>

@@ -1,0 +1,43 @@
+<!--
+title: Hosted PolarBot: Discord scam protection without self-hosting
+description: Hosted PolarBot is coming: Discord scam and spam protection without running a server. Moderators decide, the code is open and messages are not stored.
+-->
+<header class="page-head">
+<div class="wrap">
+<p><span class="status status-test">Coming</span></p>
+<h1>PolarBot, hosted for you</h1>
+<p class="lede">The same scam and spam detection, without running anything yourself. I will run PolarBot on the project's server, and you add it to your Discord server.</p>
+</div>
+</header>
+<div class="wrap">
+<div class="split">
+<div class="prose">
+<h2 id="status">Where it stands</h2>
+<p>Hosted PolarBot is not open yet, and there is no invite link. When it opens, the news goes out first on the <a href="https://discord.gg/JUjhp4tD4j">PolarSystems Discord</a>. Until then you can <a href="/download">self-host PolarBot</a> today; it is in production at version 0.4.0.</p>
+
+<h2 id="what">What you get</h2>
+<ul>
+<li><strong>Scam and spam detection.</strong> Every new and edited message in the channels you choose gets a score from 0 to 100 in about a millisecond.</li>
+<li><strong>Moderators decide.</strong> PolarBot flags; it does not ban on a score alone. A card in your log channel has <strong>Scam</strong>, <strong>Not scam</strong> and <strong>Undo</strong>.</li>
+<li><strong>Open code.</strong> The bot is free software under the AGPL-3.0-or-later. Anyone can read how a message is scored on <a href="https://github.com/fagerstromfilip/PolarSystems">GitHub</a>.</li>
+<li><strong>Nothing to install.</strong> No Java, no server, no updates to run. Settings are slash commands in Discord.</li>
+</ul>
+
+<h2 id="data">What the hosted bot keeps</h2>
+<ul>
+<li>Messages are read in memory to score them and are not stored. A flagged message appears only on the moderator card in your server.</li>
+<li>Punishment history (bans, kicks, timeouts, warnings) is kept for 180 days.</li>
+<li>Members can see what is stored about them with <code>/privacy my-data</code>.</li>
+<li>The bot never opens a link from a message.</li>
+</ul>
+<p>The <a href="/privacy">privacy policy</a> has the details.</p>
+</div>
+<aside class="aside" aria-labelledby="choose-h">
+<h2 id="choose-h">Hosted or self-hosted?</h2>
+<p><strong>Hosted (coming).</strong> Add it to Discord and set a log channel. The bot reads messages on our server.</p>
+<p><strong>Self-hosted (today).</strong> Install it on your own machine with one command. Nothing is sent to the project.</p>
+<p>Both run the same code. Self-hosting stays an option for good.</p>
+<p><a class="btn btn-quiet" href="/download">Self-host it now</a></p>
+</aside>
+</div>
+</div>

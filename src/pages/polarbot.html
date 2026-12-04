@@ -1,0 +1,106 @@
+<!--
+title: PolarBot: Discord scam and spam detection bot
+description: PolarBot scores every new and edited Discord message 0–100 for scams and spam in about a millisecond, and moderators decide. Self-host it or wait for hosted.
+-->
+<header class="page-head">
+<div class="wrap">
+<h1>PolarBot</h1>
+<p class="lede">A Discord moderation bot that catches scams and spam. It flags, moderators decide. In production, version 0.4.0.</p>
+<p class="note"><strong>You do not have to host it yourself.</strong> A <a href="/polarbot/hosted">hosted PolarBot</a> is coming; there is no invite link yet, so <a href="/community">join the Discord</a> for news. Self-hosting stays an option and is what the install guide covers today.</p>
+</div>
+</header>
+<div class="wrap">
+<div class="split rev">
+<div class="prose">
+<h2 id="scoring">How scoring works</h2>
+<p>PolarBot scores every new and edited message in the channels you choose to scan, from 0 to 100. The score is computed by the bot itself in about a millisecond from three things: the links in the message, its text and the author's behaviour.</p>
+<p>Adult-site links are handled by a separate rule. That rule never applies in age-restricted channels.</p>
+<p>PolarBot never fetches a link from a message. It looks at the link, not the page behind it. The only services it talks to are Discord and public domain lists.</p>
+<h2 id="cards">Moderator cards</h2>
+<p>When a message looks like a scam, PolarBot posts a card in your log channel with three buttons:</p>
+<ul>
+<li><strong>Scam</strong> confirms it. The domain goes on the Discord server's block list.</li>
+<li><strong>Not scam</strong> clears it.</li>
+<li><strong>Undo</strong> reverses the last decision.</li>
+</ul>
+<p>Moderators always have the final say.</p>
+</div>
+<figure class="modcard" aria-label="Example of a PolarBot moderator card">
+<div class="modcard-top"><strong>Possible scam in #general</strong><span class="score">91<small> / 100</small></span></div>
+<dl>
+<dt>Author</dt><dd>Joined the server minutes ago</dd>
+<dt>Links</dt><dd>One, to a domain seen in scam lists</dd>
+<dt>Text</dt><dd>Free-gift wording, urgent tone</dd>
+</dl>
+<ul class="modcard-buttons" aria-label="Card buttons">
+<li><span class="danger">Scam</span></li>
+<li><span>Not scam</span></li>
+<li><span>Undo</span></li>
+</ul>
+<figcaption class="modcard-note">An illustration of a moderator card.</figcaption>
+</figure>
+</div>
+
+<div class="prose">
+<h2 id="commands">Commands</h2>
+<p>Moderation commands follow PolarBot's own permission levels, which you manage with <code>/perms</code>. They are separate from Discord's role permissions.</p>
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>/ban</code></td><td>Ban a member from the Discord server.</td></tr>
+<tr><td><code>/unban</code></td><td>Lift a ban.</td></tr>
+<tr><td><code>/kick</code></td><td>Remove a member; they can rejoin with an invite.</td></tr>
+<tr><td><code>/timeout</code></td><td>Mute a member for a period of time.</td></tr>
+<tr><td><code>/warn</code></td><td>Give a member a recorded warning.</td></tr>
+<tr><td><code>/modlog</code></td><td>Show the punishment history for a member.</td></tr>
+<tr><td><code>/lookup</code></td><td>Look up a member or user.</td></tr>
+<tr><td><code>/perms</code></td><td>View and set PolarBot permission levels.</td></tr>
+<tr><td><code>/help</code></td><td>List commands. Works in DMs.</td></tr>
+<tr><td><code>/about</code></td><td>Version and project information. Works in DMs.</td></tr>
+<tr><td><code>/privacy</code></td><td>What PolarBot stores. <code>/privacy my-data</code> shows a member their own data. Works in DMs.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Full arguments for each command are in the <a href="/docs#moderation">reference</a>.</p>
+
+<h2 id="logging">Logging</h2>
+<p>Logging has levels from 0 (nothing) to 10 (every event). Log messages are batched so PolarBot stays within Discord's rate limits.</p>
+
+<h2 id="data">What PolarBot keeps</h2>
+<ul>
+<li>Flagged messages are not stored. The card in Discord is the only record.</li>
+<li>Punishment history is kept for 180 days.</li>
+<li>Members can see their own data with <code>/privacy my-data</code>.</li>
+<li>Self-hosted: nothing is sent to the PolarSystems project.</li>
+<li>Hosted (coming): messages are scored on our server; flagged messages are not stored and punishment history is kept 180 days.</li>
+</ul>
+
+<h2 id="needs">What it needs</h2>
+<ul>
+<li>Java 21 or newer.</li>
+<li>About 200–400 MB of RAM.</li>
+<li>A Discord application and its bot token. <a href="/download">The install guide</a> walks you through it.</li>
+</ul>
+
+<h2 id="coming">In testing</h2>
+<p>These builds are in testing and not released. Features may change before release.</p>
+<h3>0.5.0</h3>
+<ul>
+<li><code>/check</code>: ask whether a text or a screenshot looks like a scam.</li>
+<li>Raid mode.</li>
+<li><code>/purge</code>, <code>/lock</code> and <code>/slowmode</code>.</li>
+<li>Moderator notes.</li>
+<li>Your own scam phrases.</li>
+<li>A weekly report.</li>
+<li>A log-everything mode.</li>
+</ul>
+<h3>0.6.0</h3>
+<ul>
+<li>Welcome messages.</li>
+<li>Role menus.</li>
+<li>Tickets.</li>
+<li>A public status page.</li>
+</ul>
+</div>
+</div>

@@ -1,0 +1,55 @@
+<!--
+title: Security policy: report a vulnerability — PolarSystems
+description: How to report a PolarSystems security vulnerability privately, what to include, what happens next, and how the tools are built to stay safe.
+-->
+<header class="page-head">
+<div class="wrap">
+<h1>Security</h1>
+<p class="lede">Report vulnerabilities privately to <a href="mailto:contact@polarsystems.net">contact@polarsystems.net</a>. Never in a public issue, on Discord or anywhere else in public.</p>
+</div>
+</header>
+<div class="wrap">
+<div class="prose">
+<h2 id="report">Reporting a vulnerability</h2>
+<p>Email <a href="mailto:contact@polarsystems.net">contact@polarsystems.net</a> with a subject line that starts with "Security". Please include:</p>
+<ul>
+<li>The affected part and version.</li>
+<li>What an attacker can do, and what they need first (access, a role, a position on the network).</li>
+<li>Steps or a proof of concept that reproduce it.</li>
+<li>Whether you think it is being exploited already.</li>
+<li>How you would like to be credited, if at all.</li>
+</ul>
+
+<h2 id="process">What happens next</h2>
+<ol>
+<li>You get a reply confirming the report was received.</li>
+<li>The report is investigated and you are kept informed.</li>
+<li>A fix is prepared and released, and the change is recorded in the <a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/CHANGELOG.md">changelog</a>.</li>
+<li>Once users have had a fair chance to update, the issue can be described publicly, with credit if you want it.</li>
+</ol>
+<p>PolarSystems is a small volunteer project. There is no bug bounty, but every good-faith report is appreciated.</p>
+
+<h2 id="good-faith">Good-faith research</h2>
+<p>Test only against installations you own or have permission to test. Do not access other people's data, disrupt their servers or Discord communities, or run social-engineering attacks. Give us reasonable time to fix a problem before you publish it.</p>
+
+<h2 id="scope">In scope</h2>
+<ul>
+<li>PolarBot, PolarManager, PolarInstall, PolarBridge and PolarScript.</li>
+<li>The install scripts and release files on the download site, and their checksums.</li>
+<li>These websites.</li>
+</ul>
+<p>Discord itself, Minecraft, Stormworks and Java are other people's software. Report problems in them to their makers.</p>
+
+<h2 id="design">How the tools protect you</h2>
+<ul>
+<li><strong>Verified installs.</strong> PolarInstall checks every download against its SHA-256 checksum and refuses to run anything that does not match. You can read the script first and run it with <code>--plan</code>. See <a href="/download#verify">verifying a release</a>.</li>
+<li><strong>No link fetching.</strong> PolarBot never opens links from messages, so a malicious page cannot reach your machine through it.</li>
+<li><strong>Loopback only.</strong> PolarBridge and PolarScript talk to PolarManager on the same machine. Never expose that port to the network.</li>
+<li><strong>Token care.</strong> The bot token is asked for in a hidden prompt, never written to logs and never kept in the config file. On Linux it is stored as an encrypted systemd credential (mode 0600). See <a href="{{DOCS_URL}}/polarbot/reference/credentials.html">Credentials</a>.</li>
+<li><strong>Little to steal.</strong> Flagged messages are not stored, and a self-hosted install sends nothing to the project.</li>
+</ul>
+
+<h2 id="token-leak">If your bot token leaks</h2>
+<p>Reset it in the Discord developer portal immediately, replace the stored credential on your server and restart PolarBot. Anyone holding the old token can act as your bot until you reset it.</p>
+</div>
+</div>

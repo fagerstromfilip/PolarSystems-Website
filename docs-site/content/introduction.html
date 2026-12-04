@@ -1,0 +1,96 @@
+<!--
+title: PolarSystems docs: PolarBot, PolarManager and more
+description: Documentation for PolarSystems: PolarBot, the Discord scam and spam bot, PolarManager for game servers, PolarInstall, accounts and the dashboard.
+-->
+<h1 id="introduction">Introduction</h1>
+<p>PolarSystems is a set of open-source tools for running game communities: <strong>PolarBot</strong>, a
+Discord bot that catches scams and helps moderators; <strong>PolarManager</strong>, which runs and connects
+game servers; and the in-game parts for Minecraft (<strong>PolarBridge</strong>) and Stormworks
+(<strong>PolarScript</strong>). Everything is AGPL-3.0-or-later and self-hosted: you run it on your own
+machine, and no message, player or server data is sent anywhere else.</p>
+<p>These docs are for <strong>anyone who runs it</strong>, not only the PolarSystems community. Commands and
+host names such as <code>bot.example.org</code> are examples: use your own.</p>
+<blockquote>
+<p><strong>Manual guides are Linux-only.</strong> The step-by-step guides are written and tested for Linux
+with systemd (Debian, Ubuntu and Fedora; where commands differ, both are shown). To install on
+<strong>Windows 10/11 or macOS</strong>, use <a href="polarinstall/install.html">PolarInstall</a>: one line in a terminal
+(it also works on Linux).</p>
+</blockquote>
+<h2 id="pick-your-level">Pick your level</h2>
+<p>You choose how much you want to do yourself. Every level installs the same thing in the same
+way; they differ only in who types the commands.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>How</th>
+<th>Who it is for</th>
+<th>Pages you use</th>
+<th>Available</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ultra-manual</strong></td>
+<td>You read what everything is and does and build the installation yourself. No steps.</td>
+<td>Experienced admins who want the building blocks</td>
+<td><em>How it works</em> and <em>Reference</em> of each component</td>
+<td>✅ PolarBot</td>
+</tr>
+<tr>
+<td><strong>Manual</strong></td>
+<td>Every step as exact commands with an explanation and the expected output. No installer.</td>
+<td>People who want to know and control everything</td>
+<td><em>Install (manual)</em>, <em>Configure</em>, <em>Update</em>, <em>Back up and restore</em>, <em>Roll back</em>, <em>Uninstall</em>, <em>Troubleshooting</em></td>
+<td>✅ PolarBot</td>
+</tr>
+<tr>
+<td><strong>Plan</strong></td>
+<td><code>--plan</code> asks its questions, then prints the exact commands it <em>would</em> run (the same as the manual pages) and changes nothing.</td>
+<td>Reviewing before trusting a tool; copying into your own automation</td>
+<td><a href="polarinstall/install.html#plan-the-exact-commands-nothing-changed">PolarInstall</a></td>
+<td>✅ PolarBot, PolarManager (Linux)</td>
+</tr>
+<tr>
+<td><strong>Guided</strong></td>
+<td>One line in a terminal opens a menu that asks every choice, shows a sensible default and explains it.</td>
+<td>Most owners</td>
+<td><a href="polarinstall/install.html#the-menu">PolarInstall</a></td>
+<td>✅ PolarBot, PolarManager (Linux)</td>
+</tr>
+<tr>
+<td><strong>Express</strong></td>
+<td><code>--express</code> asks only what nobody can choose for you: the Discord bot token.</td>
+<td>&quot;Just make it work&quot;</td>
+<td><a href="polarinstall/install.html#express-plan-and-unattended">PolarInstall</a></td>
+<td>✅ PolarBot</td>
+</tr>
+<tr>
+<td><strong>Unattended</strong></td>
+<td><code>--components polarbot --token-file F --yes</code></td>
+<td>Scripts and reinstalls</td>
+<td><a href="polarinstall/install.html#unattended">PolarInstall</a></td>
+<td>✅ PolarBot, PolarManager (Linux)</td>
+</tr>
+</tbody>
+</table>
+<p>The levels build on each other: the <em>Reference</em> pages are generated from the source code (a
+test fails when they and the code differ), the manual pages explain each step against them,
+and the installer runs exactly the manual steps. Whatever level you start at, you can
+always look one level down to see what is really happening.</p>
+<h2 id="how-the-pages-are-organised">How the pages are organised</h2>
+<p>Every component has the same set of pages:</p>
+<ul>
+<li><strong>Overview</strong>: what it is and what it needs.</li>
+<li><strong>How it works</strong>: architecture, what talks to what and why, data flows, the security model.</li>
+<li><strong>Reference</strong>: every command, option, config key, credential, file, database table and exit
+code. Generated from the code.</li>
+<li><strong>Install (manual)</strong>, <strong>Configure</strong>, <strong>Update</strong>, <strong>Back up and restore</strong>, <strong>Roll back</strong>,
+<strong>Uninstall</strong> and <strong>Troubleshooting</strong>.</li>
+</ul>
+<p>Pages that apply to everything: <a href="privacy.html">Privacy and data</a>, <a href="security.html">Security</a> and the
+<a href="changelog.html">Changelog</a>.</p>
+<h2 id="getting-help">Getting help</h2>
+<p>Open an issue at <a href="https://github.com/fagerstromfilip/PolarSystems/issues" rel="noopener noreferrer">https://github.com/fagerstromfilip/PolarSystems/issues</a>, or write to
+<strong>contact@polarsystems.net</strong> (also for data-protection questions). Report security problems
+privately as described in <a href="security.html">Security</a>.</p>

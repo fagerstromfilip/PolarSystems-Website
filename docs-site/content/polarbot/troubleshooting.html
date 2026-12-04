@@ -1,0 +1,166 @@
+<!--
+title: Troubleshooting PolarBot: common problems
+description: Fix common PolarBot problems. Start with the service status and the journal; almost every problem shows up there. Then check the cases below.
+-->
+<h1 id="troubleshooting-polarbot">Troubleshooting PolarBot</h1>
+<p>Start with these two commands; almost every problem shows up in them:</p>
+<pre><code class="language-sh">systemctl status polarbot --no-pager
+sudo journalctl -u polarbot -n 50 --no-pager
+</code></pre>
+<p>For more detail, set <code>[log] level = &quot;polarbot=debug,info&quot;</code> in <code>/etc/polarbot/config.toml</code>,
+restart, reproduce the problem, and set it back to <code>&quot;info&quot;</code>.</p>
+<h2 id="the-service-does-not-run">The service does not run</h2>
+<h3 id="status78config-and-it-is-not-restarted"><code>status=78/CONFIG</code> and it is not restarted</h3>
+<p>Exit status 78 means a configuration problem a restart cannot fix, so systemd stops restarting
+it (<code>RestartPreventExitStatus=78</code>). The log's (or the journal's) last lines say which:</p>
+<ul>
+<li>
+<p><strong><code>invalid config: …</code></strong> or <strong><code>secret-looking key … found in config</code></strong>: a typo, an unknown key or a
+secret in <code>/etc/polarbot/config.toml</code>; see <a href="reference/configuration.html">Configuration file</a> and
+<a href="reference/credentials.html">credentials</a>.</p>
+</li>
+<li>
+<p><strong><code>secret `discord_token` is missing</code></strong>: the credential is not loaded: check that
+<code>/etc/polarbot/discord_token.cred</code> exists and the unit has its <code>LoadCredentialEncrypted=</code> line.</p>
+</li>
+<li>
+<p><strong><code>Discord refused the gateway intents (close code 4014)</code></strong>: the privileged intents are not
+enabled. In the <a href="https://discord.com/developers/applications" rel="noopener noreferrer">Developer Portal</a>, your
+application, <strong>Bot → Privileged Gateway Intents</strong>: enable <em>Presence Intent</em>, <em>Server Members
+Intent</em> and <em>Message Content Intent</em>, and save.</p>
+</li>
+<li>
+<p><strong><code>fatal close code 4004</code></strong>: the token is wrong or was reset. Store the current one again
+(<a href="configure.html#credentials">Configure → Credentials</a>).</p>
+</li>
+<li>
+<p>Another fatal close code: see Discord's list of gateway close codes.</p>
+</li>
+</ul>
+<p>Then:</p>
+<pre><code class="language-sh">sudo systemctl reset-failed polarbot
+sudo systemctl start polarbot
+</code></pre>
+<h3 id="java-command-not-found-or-status203exec"><code>java: command not found</code> or <code>status=203/EXEC</code></h3>
+<p>The unit runs <code>/usr/bin/java</code>. Install a Java 21+ runtime (<a href="install.html#3-install-java-on-the-server">Install, step 3</a>),
+or, if Java is somewhere else (<code>command -v java</code>), set that path with <code>sudo systemctl edit polarbot</code>
+(an <code>ExecStart=</code> override).</p>
+<h3 id="status1failure"><code>status=1/FAILURE</code></h3>
+<p>The bot started and stopped with an error; the log's last lines say why:</p>
+<table>
+<thead>
+<tr>
+<th>Log says</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>could not open the database</code></td>
+<td>The data directory or the database file is not usable: check <code>/var/lib/private/polarbot</code> and the disk.</td>
+</tr>
+<tr>
+<td>An HTTP <code>401</code> (Unauthorized) error right after <code>starting polarbot</code></td>
+<td>The token is wrong or was reset; store it again.</td>
+</tr>
+<tr>
+<td><code>database was migrated by a newer polarbot (migration … was previously applied but is missing)</code></td>
+<td>The jar is older than the database; see <a href="rollback.html">Roll back</a>.</td>
+</tr>
+<tr>
+<td><code>discord.dev_guild_id must not be 0</code></td>
+<td>Remove or fix <code>dev_guild_id</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>After 5 failed starts within 10 minutes systemd gives up (<code>start-limit-hit</code>); after fixing the
+cause run <code>sudo systemctl reset-failed polarbot</code> and start it.</p>
+<h3 id="status243credentials"><code>status=243/CREDENTIALS</code></h3>
+<p>systemd could not decrypt a credential before starting the bot: a <code>.cred</code> file named in the
+unit is missing, or it was made on another machine (credentials are tied to the machine's
+key). Create it again (<a href="install.html#7-store-the-secrets">Install, step 7</a> and
+<a href="install-web.html#6-the-two-credentials">OAuth, step 6</a>), or remove the
+<code>LoadCredentialEncrypted=</code> lines for the OAuth credentials if you do not use command
+visibility.</p>
+<h2 id="the-bot-is-online-but">The bot is online but …</h2>
+<h3 id="the-slash-commands-do-not-appear">… the slash commands do not appear</h3>
+<ul>
+<li>Global commands can take a few minutes to show up the first time. Restart Discord (Ctrl+R).</li>
+<li>The log must contain <code>registered global commands</code>. If it says <code>command registration failed</code>,
+the reason follows.</li>
+<li>The bot was invited without the <code>applications.commands</code> scope: invite it again with the link
+from <a href="install.html#1-create-the-discord-application">Install, step 1</a>.</li>
+<li>Staff commands are only shown to Administrators until an Owner runs <code>/perms authorize</code>.</li>
+<li>With <code>dev_guild_id</code> set, commands exist only in that one server.</li>
+</ul>
+<h3 id="a-command-says-i-may-not-use-it">… a command says I may not use it</h3>
+<p>PolarBot checks its own <a href="how-it-works.html#permission-levels">levels</a>, not Discord's. <code>/perms list</code> shows which roles have which level; members with <em>Administrator</em> and the server owner are
+always Owner. <a href="reference/commands.html">Commands</a> lists the level of every command.</p>
+<h3 id="moderation-fails-with-missing-permissions-or-a-hierarchy-message">… moderation fails with &quot;missing permissions&quot; or a hierarchy message</h3>
+<ul>
+<li>The bot needs the permissions from the invite link (Kick, Ban, Timeout Members, Manage
+Messages, …). Check the bot's role in <em>Server Settings → Roles</em>, and channel overrides that
+deny it.</li>
+<li>Discord never lets a bot act on the server owner, or on members whose highest role is at or
+above the bot's highest role: move PolarBot's role higher.</li>
+<li>You can only act on members below you, in Discord's role order and in PolarBot's levels.</li>
+</ul>
+<h3 id="nothing-appears-in-the-log-channel">… nothing appears in the log channel</h3>
+<ul>
+<li><code>/config view</code> shows the log channel and level. Level <strong>0</strong> posts nothing; scanner cards need
+level 1 or higher.</li>
+<li>The bot needs <em>View Channel</em>, <em>Send Messages</em> and <em>Embed Links</em> in the log channel (<code>/setup</code>
+checks this when you choose it; channel overrides changed later can break it).</li>
+<li>If the log channel was deleted, PolarBot cleared the setting: run <code>/setup</code> again.</li>
+</ul>
+<h3 id="the-scanner-does-not-delete-or-punish">… the scanner does not delete or punish</h3>
+<ul>
+<li><code>/scanner status</code> says whether <strong>log-only mode</strong> is on (<code>/scanner actions enabled:True</code>
+turns actions on).</li>
+<li>Moderators and above, exempt roles and exempt or unmonitored channels are never scanned.</li>
+<li><code>/scanner analyze</code> shows the score and what the scanner would do with a given text or message.</li>
+<li>A card that says the action failed shows why (usually permissions or role order, above).</li>
+</ul>
+<h3 id="the-threat-lists-stay-empty">… the threat lists stay empty</h3>
+<p>The log says <code>list download failed; keeping the previous list</code> with the reason. The server needs
+outbound HTTPS to the list URLs (by default <code>raw.githubusercontent.com</code>). Until the first
+download succeeds, threat-list matches cannot happen (all other rules work).</p>
+<h2 id="command-visibility-oauth">Command visibility (OAuth)</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/perms authorize</code> says visibility sync is not set up</td>
+<td>The OAuth credentials are not loaded. Set them up (<a href="install-web.html">OAuth and nginx</a>); the log says <code>OAuth credentials not configured</code> or <code>OAuth credentials invalid</code> (<code>oauth_key</code> must be 64 hex characters).</td>
+</tr>
+<tr>
+<td>Discord shows &quot;Invalid OAuth2 redirect_uri&quot;</td>
+<td>The redirect in the Developer Portal must be exactly <code>&lt;public_url&gt;/oauth/callback</code>, with the <code>public_url</code> from the config file (no trailing slash, <code>https</code>).</td>
+</tr>
+<tr>
+<td>The page says the link is invalid or expired</td>
+<td>Links work once and for 10 minutes. Run <code>/perms authorize</code> again.</td>
+</tr>
+<tr>
+<td><code>502 Bad Gateway</code> from nginx</td>
+<td>The bot's web server is not running: check the log for <code>web server listening</code> (it starts with both OAuth credentials, or when the config has a <code>[web]</code> section) and <code>curl http://127.0.0.1:8787/healthz</code> on the server. On Fedora, also <code>sudo setsebool -P httpd_can_network_connect 1</code>.</td>
+</tr>
+<tr>
+<td>The certificate request fails</td>
+<td>DNS must point at the server, port 80 must be reachable, and a proxying DNS provider must be set to DNS only for the first request.</td>
+</tr>
+<tr>
+<td>Roles still see the wrong commands</td>
+<td>The sync runs a few seconds after each <code>/perms</code> change; the log says <code>command visibility synced</code> or why it failed. If the authorizing admin lost their rights or revoked the app, <code>/perms</code> asks for <code>/perms authorize</code> again.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="still-stuck">Still stuck?</h2>
+<p>Open an issue at <a href="https://github.com/fagerstromfilip/PolarSystems/issues" rel="noopener noreferrer">https://github.com/fagerstromfilip/PolarSystems/issues</a> with the output of
+the two commands at the top of this page (check it for anything private first; it never
+contains tokens), or write to contact@polarsystems.net.</p>

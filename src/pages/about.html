@@ -1,0 +1,53 @@
+<!--
+title: About — PolarSystems
+description: PolarSystems began as a Minecraft server for three friends and grew into free tools for Minecraft and Stormworks servers, run from Discord.
+-->
+<header class="page-head">
+<div class="wrap">
+<h1>About PolarSystems</h1>
+<p class="lede">A small free-software project that makes running Minecraft and Stormworks infrastructure less painful to manage.</p>
+</div>
+</header>
+<div class="wrap split">
+<div class="prose">
+<h2 id="story">How it started</h2>
+<figure class="letter">
+<blockquote>
+<p>I&rsquo;m Filip, a student in Stockholm. PolarSystems began as one Minecraft server for me and two friends. The tools for running it were either clumsy or wanted everything in someone else&rsquo;s cloud, so I started writing my own.</p>
+<p>Then there were more servers, then more games, and Discord became the place we controlled it all from. The tools written along the way became PolarSystems. It still runs the same way: on my own server at home, with no cloud in between.</p>
+</blockquote>
+<figcaption><span class="sig">Filip Fagerström</span> founder and maintainer</figcaption>
+</figure>
+
+<h2 id="principles">Principles</h2>
+<h3>Self-hosting stays first</h3>
+<p>Everything can run on hardware you own, and then no message, player or server data is sent to the project. A hosted PolarBot is coming for people who would rather not run a bot; it keeps as little as it can. The tools have no telemetry and need no account, and core features need no cloud API. The only outside service is Discord.</p>
+<h3>Simple by default</h3>
+<p>Sane defaults, readable config and clear errors. You should be able to understand what is running and why.</p>
+<h3>Stable and predictable</h3>
+<p>Releases are deliberate and every change is documented in the <a href="https://github.com/fagerstromfilip/PolarSystems/blob/rawhide/CHANGELOG.md">changelog</a>.</p>
+
+<h2 id="direction">Direction</h2>
+<ol class="timeline">
+<li><h3>Now</h3><p>Stability, polish and documentation.</p></li>
+<li><h3>Next</h3><p>More platforms: ARM builds and containers.</p></li>
+<li><h3>Later</h3><p>Plugin and scripting support.</p></li>
+</ol>
+<p>Accounts and a dashboard for Discord server settings are coming, but they are not live yet.</p>
+
+<h2 id="tech">How it is built</h2>
+<p>PolarSystems is written in Kotlin and Java, with Lua, SQL and shell where they fit. The parts talk to each other over WebSocket, and to the games over loopback. Read <a href="/how-it-works">how the parts fit together</a>.</p>
+
+<h2 id="licence">Licence</h2>
+<p>All of it is free software under the GNU Affero General Public License, version 3 or later. The source is on <a href="https://github.com/fagerstromfilip/PolarSystems">GitHub</a>.</p>
+</div>
+<aside class="aside" aria-label="Project facts">
+<h2 class="h3">Facts</h2>
+<dl class="facts">
+<div><dt>Founder</dt><dd>Filip Fagerström</dd></div>
+<div><dt>Licence</dt><dd>AGPL-3.0-or-later</dd></div>
+<div><dt>Languages</dt><dd>Kotlin, Java, Lua, SQL, shell</dd></div>
+<div><dt>Contact</dt><dd><a href="mailto:contact@polarsystems.net">contact@polarsystems.net</a></dd></div>
+</dl>
+</aside>
+</div>

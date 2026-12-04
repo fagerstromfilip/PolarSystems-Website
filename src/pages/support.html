@@ -1,0 +1,55 @@
+<!--
+title: Get help with PolarSystems
+description: Where to get help with PolarSystems: the docs, the Discord community, GitHub issues, and the contact page for anything that should stay private.
+-->
+<header class="page-head">
+<div class="wrap">
+<h1>Support</h1>
+<p class="lede">PolarSystems is a small free-software project. Support comes from the documentation, the community and the people who build it.</p>
+</div>
+</header>
+<div class="wrap">
+<div class="grid-2">
+<section class="tile" aria-labelledby="s-docs">
+<h2 id="s-docs">Read the docs</h2>
+<p>Most questions are answered in the <a href="/docs">reference on this site</a>: install, first steps, commands, log levels and configuration. The <a href="{{DOCS_URL}}/">docs site</a> has the manual install guide and the full config reference.</p>
+</section>
+<section class="tile" aria-labelledby="s-discord">
+<h2 id="s-discord">Ask on Discord</h2>
+<p>The <a href="https://discord.gg/JUjhp4tD4j">Discord community</a> is the main place for help. Someone has often run into the same thing.</p>
+</section>
+<section class="tile" aria-labelledby="s-issues">
+<h2 id="s-issues">Open a GitHub issue</h2>
+<p>For bugs and feature requests, use the <a href="https://github.com/fagerstromfilip/PolarSystems/issues">issue tracker</a>. Search first; add to an existing issue if it matches.</p>
+</section>
+<section class="tile" aria-labelledby="s-email">
+<h2 id="s-email">Email</h2>
+<p>For anything that should not be public, use the <a href="/contact">support form</a>. It goes straight to the support mailbox.</p>
+</section>
+</div>
+
+<div class="prose">
+<h2 id="good-question">Getting a fast answer</h2>
+<p>Include these and you will usually get help on the first reply:</p>
+<ul>
+<li>Which part: PolarBot, PolarManager, PolarInstall, PolarBridge or PolarScript.</li>
+<li>The version, from <code>/about</code> in Discord or the release you installed.</li>
+<li>Your operating system, and for Linux the systemd version (<code>systemctl --version</code>).</li>
+<li>Your Java version (<code>java -version</code>) if PolarBot will not start.</li>
+<li>What you did, what you expected and what happened instead.</li>
+<li>The relevant log lines. Remove your bot token and anything private first.</li>
+</ul>
+<div class="note note-warn"><p>Never paste your bot token anywhere, including Discord, GitHub or email. If it leaks, reset it in the Discord developer portal right away.</p></div>
+
+<h2 id="common">Common first problems</h2>
+<h3>PolarBot does not start</h3>
+<p>Check that Java 21 or newer is available and that the machine has 200–400 MB of free RAM. See <a href="/docs#exit-codes">exit codes</a> in the reference.</p>
+<h3>The bot is online but does nothing</h3>
+<p>Make sure a log channel is set with <code>/setup log_channel:#mod-log</code> and that the channels you want watched are scanned. See <a href="/docs#first-steps">first steps</a>.</p>
+<h3>PolarManager is missing</h3>
+<p>PolarManager is installed on Linux only, and it needs systemd 250 or newer.</p>
+
+<h2 id="security">Security problems</h2>
+<p>Report security issues privately by email, never in a public issue. See the <a href="/security">security policy</a>.</p>
+</div>
+</div>

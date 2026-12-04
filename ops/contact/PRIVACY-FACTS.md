@@ -1,0 +1,7 @@
+- The contact form collects the email address, topic, affected products, optional version, subject and message that the visitor types in.
+- It is sent by our own server as an email to our support mailbox on our own mail server; no third party handles it, and nothing else is stored (no database, no copy outside the mailbox).
+- Messages are kept for 12 months, security reports for 24 months, then deleted.
+- The visitor gets one automatic confirmation per email address per day, sent from no-reply@polarsystems.net.
+- The form handler logs no email address and no message text, only counters and the ticket number; limits against abuse are held in memory only and disappear on restart.
+- Feedback from ticket mails works the same way: the rating (1 to 5) and the two optional answers go only to the support mailbox, as one mail on the ticket. Opening the link stores nothing; no database, no cookie.
+- The form sets no cookie.

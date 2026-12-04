@@ -1,0 +1,11 @@
+[Unit]
+Description=Aggregate the visit log into daily counts and delete the raw lines
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ps-aggregate
+UMask=0027
+ProtectSystem=strict
+ReadWritePaths=/var/lib/ps-stats /var/log/ps-stats
+PrivateTmp=true
+NoNewPrivileges=true

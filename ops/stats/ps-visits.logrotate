@@ -1,0 +1,12 @@
+# Fallback only: the aggregator normally empties the log daily. Raw lines never survive 2 rotations.
+/var/log/ps-stats/visits.log {
+	daily
+	rotate 1
+	missingok
+	notifempty
+	nocompress
+	create 0640 root adm
+	postrotate
+		systemctl kill --kill-whom=main -s USR1 nginx.service >/dev/null 2>&1 || true
+	endscript
+}

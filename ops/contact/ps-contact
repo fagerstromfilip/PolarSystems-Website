@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Contact form backend: POST /contact/send -> mail to support@ (+ one auto-reply per address per day).
+Listens on 127.0.0.1:8795 behind nginx. Python stdlib only. Logs only the ticket id and reason codes,
+never an address, a subject or message text. Rate-limit state lives in memory only."""
+import hashlib, html, ipaddress, os, re, secrets, smtplib, sys, threading, time, unicodedata
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
+
+DOMAIN = "polarsystems.net"
+SUPPORT = "support@" + DOMAIN
+NOREPLY = "no-reply@" + DOMAIN
+HOST, PORT = "127.0.0.1", int(os.environ.get("PS_CONTACT_PORT", "8795"))
+SMTP = ("127.0.0.1", int(os.environ.get("PS_CONTACT_SMTP_PORT", "25")))
+MAX_BODY = 16 * 1024
+HOUR, DAY = 3600, 86400
+TOPICS = {"question": "Question", "bug": "Bug", "feature": "Feature", "security": "Security", "other": "Other"}
+PRODUCTS = {"polarbot", "polarmanager", "polarscript", "polarbridge", "polarinstall", "polarapi", "website", "other"}
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}")
+FB_TICKET, FB_RATING = re.compile(r"PS-[0-9a-fA-F]{6}"), re.compile(r"[1-5]")  # form tickets are lowercase hex, TUI tickets uppercase
+FB_MARK = "<!--PS-FEEDBACK-->"  # marker in src/pages/feedback.html, the built template for GET /feedback/<ticket>
+FB_MAX = 500
+FEEDBACK_PAGE = os.environ.get("PS_CONTACT_FEEDBACK_PAGE", "/var/www/polarsystems/feedback.html")
+FB_FORM = """<p class="lede">Ticket <strong>{t}</strong></p>
+{error}<form class="cform" method="post" action="/feedback/{t}">
+<fieldset class="field">
+<legend>How was our support?</legend>
+{radios}
+</fieldset>
+<p class="field"><label for="fb-good">What went well?</label>
+<textarea id="fb-good" name="good" maxlength="500">{good}</textarea></p>
+<p class="field"><label for="fb-better">What could be better?</label>
+<textarea id="fb-better" name="better" maxlength="500">{better}</textarea></p>
+<p><button class="btn" type="submit">Send feedback</button></p>
+</form>"""
+
+OWN ={"support", "no-reply", "noreply", "contact", "postmaster", "abuse", "root"}  # never auto-reply to our own automation
+_lock = threading.Lock()
+_hits = {}  # (kind, key) -> [timestamps]; keys are hashed, nothing here is ever logged or written to disk
+_fb_sent = set()  # ticket ids that already got feedback; memory only, like the limits
+
+
+def allow(kind, key, limit, window):
+    """Record a hit and return True if it is within `limit` per `window` seconds."""
+    now = time.time()
+    with _lock:
+        if len(_hits) > 20000:
+            for k in [k for k, v in _hits.items() if v[-1] < now - DAY]:
+                del _hits[k]
+        k = (kind, hashlib.sha256(key.encode()).digest())
+        v = [t for t in _hits.get(k, ()) if t > now - window]
+        ok = len(v) < limit
+        if ok:
+            v.append(now)
+        _hits[k] = v
+        return ok
+
+
+def refund(kind, key):
+    """Take back the latest hit (the attempt did not deliver anything)."""
+    with _lock:
+        v = _hits.get((kind, hashlib.sha256(key.encode()).digest()))
+        if v:
+            v.pop()
+
+
+def net(ip):
+    try:
+        a = ipaddress.ip_address(ip)
+        return str(ipaddress.ip_network((a, 24 if a.version == 4 else 48), strict=False))
+    except ValueError:
+        return ip
+
+
+def line(s):
+    """One printable line: every control/separator character (CR, LF, NEL, U+2028...) becomes a space."""
+    s = "".join(" " if unicodedata.category(c)[0] in "CZ" else c for c in s)
+    return " ".join(s.split())
+
+
+def text(s):
+    s = s.replace("\r\n", "\n").replace("\r", "\n")
+    return "".join(c for c in s if c in "\n\t" or unicodedata.category(c)[0] != "C").strip()
+
+
+def one(form, name):
+    v = form.get(name, [])
+    if len(v) > 1:
+        raise ValueError(name)
+    return v[0] if v else ""
+
+
+def parse(raw):
+    """Return a dict of validated fields, "honeypot", or raise ValueError."""
+    f = parse_qs(raw.decode("utf-8"), keep_blank_values=True, max_num_fields=40, strict_parsing=bool(raw))
+    if one(f, "website"):
+        return "honeypot"
+    email = one(f, "email").strip()
+    if len(email) > 254 or not EMAIL.fullmatch(email) or ".." in email or email.split("@")[0].strip(".") != email.split("@")[0]:
+        raise ValueError("email")
+    topic = one(f, "topic")
+    products = f.get("products", [])
+    version, subject, message = line(one(f, "version")), line(one(f, "subject")), text(one(f, "message"))
+    if topic not in TOPICS or not products or not set(products) <= PRODUCTS or len(version) > 40 \
+            or not 0 < len(subject) <= 120 or not 0 < len(message) <= 5000:
+        raise ValueError("field")
+    return dict(email=email, topic=topic, products=sorted(set(products)), version=version, subject=subject, message=message)
+
+
+def build(tid, d):
+    prods, topic = ", ".join(d["products"]), TOPICS[d["topic"]]
+    m = EmailMessage()
+    m["From"], m["To"], m["Reply-To"] = f"PolarSystems contact form <{SUPPORT}>", SUPPORT, d["email"]
+    m["Subject"] = f"[PS-{tid}] [{topic}] {d['subject']}"
+    m["Date"], m["Message-ID"] = formatdate(localtime=False), make_msgid(domain=DOMAIN)
+    m["X-PS-Ticket"], m["X-PS-Topic"], m["X-PS-Products"], m["X-PS-Version"] = f"PS-{tid}", d["topic"], prods, d["version"] or "-"
+    m.set_content(f"{d['message']}\n\n-- \nTicket: PS-{tid}\nTopic: {topic}\nProducts: {prods}\nVersion: {d['version'] or '-'}\n"
+                  f"From: {d['email']}\n", charset="utf-8", cte="quoted-printable")
+    return m
+
+
+def build_reply(tid, d):
+    m = EmailMessage()
+    m["From"], m["To"], m["Reply-To"] = f"PolarSystems <{NOREPLY}>", d["email"], SUPPORT
+    m["Subject"] = f"Re: [PS-{tid}] {d['subject']}"
+    m["Date"], m["Message-ID"] = formatdate(localtime=False), make_msgid(domain=DOMAIN)
+    m["Auto-Submitted"], m["Precedence"], m["X-Auto-Response-Suppress"] = "auto-replied", "auto_reply", "All"
+    m.set_content(f"Hello,\n\nThanks for contacting PolarSystems, we will get back to you soon.\n\nYour ticket id: PS-{tid}\n"
+                  f"Subject: {d['subject']}\nTopic: {TOPICS[d['topic']]}\nProducts: {', '.join(d['products'])}\n\n"
+                  f"Replies go to {SUPPORT}. Please keep [PS-{tid}] in the subject so we can find your message.\n\n"
+                  f"PolarSystems\nThis is an automatic confirmation; this address does not accept mail.\n", charset="utf-8", cte="quoted-printable")
+    return m
+
+
+def send(m, sender, rcpt):
+    with smtplib.SMTP(*SMTP, timeout=10) as s:
+        s.send_message(m, from_addr=sender, to_addrs=[rcpt])
+
+
+def handle(raw, ip):
+    """Return a reason code; "ok" and "honeypot" are shown to the visitor as success."""
+    try:
+        d = parse(raw)
+    except (ValueError, UnicodeDecodeError):
+        return "invalid"
+    if d == "honeypot":
+        return "honeypot"
+    if not allow("net", net(ip), 5, HOUR):
+        return "limit_net"
+    if not allow("all", "", 200, DAY):
+        return "limit_global"
+    addr = d["email"].lower()
+    if not allow("mail", addr, 3, DAY):
+        return "limit_email"
+    tid = secrets.token_hex(3)
+    try:
+        send(build(tid, d), SUPPORT, SUPPORT)
+    except (OSError, smtplib.SMTPException, ValueError):  # includes a synchronous 4xx/5xx from Postfix
+        refund("mail", addr), refund("all", "")
+        return "smtp_fail"
+    note = "sent"
+    if addr.split("@")[0] in OWN and addr.endswith("@" + DOMAIN):
+        note = "suppressed(own_address)"
+    elif not allow("reply", addr, 1, DAY):
+        note = "suppressed(limit)"
+    else:
+        try:
+            send(build_reply(tid, d), NOREPLY, d["email"])
+        except (OSError, smtplib.SMTPException, ValueError):
+            refund("reply", addr)
+            note = "failed"
+    print(f"ticket=PS-{tid} ok autoreply={note}", flush=True)
+    return "ok"
+
+
+def feedback_page(t, rating="", good="", better="", error=""):
+    """GET /feedback/<ticket>: the rating form. Records nothing (mail scanners open these links)."""
+    radios = " ".join(f'<label class="choice"><input type="radio" name="rating" value="{n}" required'
+                      f'{" checked" if str(n) == rating else ""}> {n}</label>' for n in range(1, 6))
+    err = f'<p role="alert"><strong>{html.escape(error)}</strong></p>\n' if error else ""
+    with open(FEEDBACK_PAGE, encoding="utf-8") as fh:
+        return fh.read().replace(FB_MARK, FB_FORM.format(t=t, radios=radios, error=err,
+                                                        good=html.escape(good), better=html.escape(better)))
+
+
+def build_feedback(t, r, good, better):
+    m = EmailMessage()
+    m["From"], m["To"] = f"PolarSystems feedback <{NOREPLY}>", SUPPORT
+    m["Subject"] = f"[{t}] Feedback: {r}/5"
+    m["Date"], m["Message-ID"] = formatdate(localtime=False), make_msgid(domain=DOMAIN)
+    m.set_content(f"Rating: {r} of 5\nTicket: {t}\n\nWhat went well?\n{good or '-'}\n\n"
+                  f"What could be better?\n{better or '-'}\n", charset="utf-8", cte="quoted-printable")
+    return m
+
+
+def handle_feedback(t, raw, ip):
+    """POST /feedback/<ticket>: one mail per ticket id. Returns (reason, error, values).
+    Reasons: "ok" and "duplicate" show the thank-you page; "invalid" shows the form again with `error`;
+    anything else shows the failed page."""
+    if not FB_TICKET.fullmatch(t):
+        return "bad_ticket", "", {}
+    try:
+        f = parse_qs(raw.decode("utf-8"), keep_blank_values=True, max_num_fields=10, strict_parsing=bool(raw))
+        v = {"rating": one(f, "rating"), "good": text(one(f, "good")), "better": text(one(f, "better"))}
+    except (ValueError, UnicodeDecodeError):
+        return "invalid", "Please send the form again.", {}
+    if not FB_RATING.fullmatch(v["rating"]):
+        return "invalid", "Choose a rating from 1 to 5.", v
+    if len(v["good"]) > FB_MAX or len(v["better"]) > FB_MAX:
+        return "invalid", f"Each answer can be at most {FB_MAX} characters.", v
+    with _lock:
+        if t in _fb_sent:
+            return "duplicate", "", v
+        _fb_sent.add(t)  # reserved before sending: a double submit sends one mail
+    reason = "limit_net" if not allow("net", net(ip), 5, HOUR) else "limit_global" if not allow("all", "", 200, DAY) else "ok"
+    if reason == "ok":
+        try:
+            send(build_feedback(t, int(v["rating"]), v["good"], v["better"]), NOREPLY, SUPPORT)
+        except (OSError, smtplib.SMTPException, ValueError):
+            refund("all", "")
+            reason = "smtp_fail"
+    if reason != "ok":
+        with _lock:
+            _fb_sent.discard(t)
+        return reason, "", v
+    print(f"ticket={t} feedback ok", flush=True)
+    return "ok", "", v
+
+
+class H(BaseHTTPRequestHandler):
+    timeout = 10
+    server_version, sys_version = "ps-contact", ""
+
+    def log_message(self, *a):
+        pass
+
+    def done(self, code, loc=None):
+        self.send_response(code)
+        if loc:
+            self.send_header("Location", loc)
+        self.send_header("Content-Length", "0")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+    def send_html(self, code, body):
+        data = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        if self.path.startswith("/feedback/"):
+            return self.feedback_post(self.path[len("/feedback/"):])
+        reason = "invalid"
+        try:
+            n = int(self.headers.get("Content-Length", ""))
+            ctype = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            if self.path == "/contact/send" and ctype == "application/x-www-form-urlencoded" and 0 <= n <= MAX_BODY:
+                ip = self.headers.get("X-Real-IP") or self.client_address[0]
+                reason = handle(self.rfile.read(n), ip)
+            elif n > MAX_BODY:
+                reason = "too_big"
+        except Exception:  # never reveal why, never crash the thread
+            reason = "error"
+        if reason not in ("ok", "honeypot"):
+            print(f"reject={reason}", flush=True)
+        self.done(303, "/contact/sent" if reason in ("ok", "honeypot") else "/contact/failed")
+
+    def feedback_post(self, t):
+        reason, error, values = "error", "", {}
+        try:
+            n = int(self.headers.get("Content-Length", ""))
+            ctype = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            if ctype == "application/x-www-form-urlencoded" and 0 <= n <= MAX_BODY:
+                ip = self.headers.get("X-Real-IP") or self.client_address[0]
+                reason, error, values = handle_feedback(t, self.rfile.read(n), ip)
+            else:
+                reason = "invalid_type" if n <= MAX_BODY else "too_big"
+        except Exception:  # never reveal why, never crash the thread
+            pass
+        if reason == "invalid":  # nothing stored: show the form again with the error
+            try:
+                return self.send_html(200, feedback_page(t, values.get("rating", ""), values.get("good", ""),
+                                                        values.get("better", ""), error))
+            except OSError:
+                reason = "error"
+        if reason not in ("ok", "duplicate"):
+            print(f"reject={reason}", flush=True)
+        self.done(303, "/feedback/sent" if reason in ("ok", "duplicate") else "/feedback/failed")
+
+    def do_GET(self):
+        path = self.path.partition("?")[0]
+        if not path.startswith("/feedback/"):
+            return self.deny()
+        t = path[len("/feedback/"):]
+        try:
+            if not FB_TICKET.fullmatch(t):
+                raise ValueError(t)
+            page = feedback_page(t)
+        except (ValueError, OSError):
+            return self.done(303, "/feedback/failed")
+        self.send_html(200, page)
+
+    def deny(self):
+        self.send_response(405)
+        self.send_header("Allow", "POST")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    do_PUT = do_DELETE = do_PATCH = deny
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer((HOST, PORT), H).serve_forever()

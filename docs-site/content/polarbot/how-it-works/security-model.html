@@ -1,0 +1,180 @@
+<!--
+title: PolarBot security model: threats and protections
+description: What PolarBot protects, against which threats, and how: tokens, permissions, stored data and the boundaries between its parts.
+-->
+<h1 id="security-model">Security model</h1>
+<p>What PolarBot protects, against what, and how. For the policy and how to report a problem see
+<a href="../../security.html">Security</a>.</p>
+<h2 id="what-is-worth-protecting">What is worth protecting</h2>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Why it matters</th>
+<th>Where it lives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The bot token</td>
+<td>Whoever has it controls the bot in every server it is in</td>
+<td><code>discord_token</code> credential</td>
+</tr>
+<tr>
+<td>The OAuth client secret and <code>oauth_key</code></td>
+<td>Together they could forge <code>/perms authorize</code> links or read stored refresh tokens</td>
+<td><code>discord_client_secret</code>, <code>oauth_key</code> credentials</td>
+</tr>
+<tr>
+<td>Stored refresh tokens</td>
+<td>Let the holder change command permissions in a server</td>
+<td><code>guild_oauth</code>, encrypted</td>
+</tr>
+<tr>
+<td>Punishment history</td>
+<td>Personal data</td>
+<td>The database</td>
+</tr>
+<tr>
+<td>The bot's Discord permissions</td>
+<td>Ban, kick, timeout, delete messages</td>
+<td>Discord</td>
+</tr>
+</tbody>
+</table>
+<h2 id="credentials">Credentials</h2>
+<ul>
+<li>Secrets are <strong>never</strong> in the config file: a key named <code>token</code>, <code>secret</code>, <code>password</code> or
+<code>api_key</code> anywhere in it stops the start, and config error messages never quote the file's
+contents (so a misplaced secret does not end up in the journal).</li>
+<li>On Linux they are <strong>systemd credentials</strong>: encrypted at rest with the machine's credential
+key (<code>systemd-creds encrypt</code>, using the TPM2 chip when there is one), stored as
+<code>/etc/polarbot/*.cred</code> with mode 0600, and decrypted by systemd only into the service's
+private, in-memory <code>$CREDENTIALS_DIRECTORY</code> while it runs. Copying a <code>.cred</code> file to another
+machine does not reveal it.</li>
+<li><code>install.sh</code> reads them with hidden input and pipes them straight into <code>systemd-creds</code>; they
+are never written to disk in plain text. <code>oauth_key</code> is generated from <code>/dev/urandom</code>.</li>
+<li>Credential names are restricted to <code>[a-z0-9_]</code>, so a name can never point outside the
+credentials directory.</li>
+<li>Secrets are held in memory as <code>SecretString</code> and are never logged; errors never contain
+tokens, codes or keys.</li>
+</ul>
+<h2 id="oauth-command-visibility">OAuth (command visibility)</h2>
+<p><code>/perms authorize</code> lets an Owner grant PolarBot the right to change the server's command
+permissions (scope <code>applications.commands.permissions.update</code>).</p>
+<ol>
+<li>PolarBot replies (privately) with a Discord authorization link. Its <code>state</code> parameter is
+<code>&lt;server&gt;.&lt;user&gt;.&lt;expiry&gt;.&lt;MAC&gt;</code>: an HMAC-SHA256 over those three values, valid for 10
+minutes. The server is preselected and locked on Discord's page.</li>
+<li>Discord redirects the browser to <code>&lt;public_url&gt;/oauth/callback?code=…&amp;state=…</code>.</li>
+<li>The callback verifies the MAC (constant time) and the expiry, and uses the state up: each
+state works <strong>once</strong> (used states are remembered until they expire; at most 10 000, beyond
+that new callbacks are refused rather than letting memory grow).</li>
+<li>It exchanges the code at Discord's token endpoint (8 s timeout, the response capped at
+64 KiB), checks that the required scope was granted, and stores the refresh token
+<strong>encrypted with AES-256-GCM</strong>: a fresh random 96-bit nonce for every encryption and the
+server ID as associated data, so a token only decrypts for the server it was issued for.</li>
+<li>Each sync refreshes the token (Discord returns a new one, which replaces the old) and sets
+the permission overrides. A token that Discord rejects (HTTP 401, or &quot;Missing Access&quot; /
+&quot;Missing Permissions&quot; because the authorizing admin lost their rights) is deleted; nothing
+new is exposed after that.</li>
+</ol>
+<p>The HMAC key and the encryption key are two different subkeys derived from <code>oauth_key</code> with
+HKDF-SHA256, so neither primitive ever sees the other's key. A new <code>oauth_key</code> makes every
+stored authorization unreadable: servers then run <code>/perms authorize</code> again.</p>
+<p>Overrides only ever <em>allow</em> roles whose <code>/perms</code> level meets a command's level; <code>@everyone</code> is
+never added, and unknown commands get no override (hidden from all but Administrators).
+Discord's visibility is a convenience: <strong>the bot's own level check decides</strong> on every use.</p>
+<h2 id="the-web-server-and-nginx">The web server and nginx</h2>
+<ul>
+<li>PolarBot listens on <code>127.0.0.1:8787</code> only (it warns at startup if <code>[web] bind</code> is not a
+loopback address) and serves only <code>GET /oauth/callback</code> and <code>GET /healthz</code>. It runs only when
+both OAuth credentials are configured.</li>
+<li>Every response has a 10 s deadline and the headers
+<code>Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'</code>,
+<code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy: no-referrer</code>
+(the callback URL carries the one-time code) and <code>Cache-Control: no-store</code>. No CORS headers.</li>
+<li>Pages show only fixed texts; nothing from the request is reflected. Codes, states and tokens
+are never logged.</li>
+<li>nginx terminates TLS (TLS 1.2 and 1.3, HSTS) and forwards exactly those two paths, <code>GET</code>
+only; everything else is a 404 from nginx and never reaches the bot. Request bodies are
+limited to 1 KiB and slow clients are cut off after 10 s. The <strong>access log is off</strong> and the
+error log keeps only critical errors, because the callback URL carries the one-time code.</li>
+</ul>
+<h2 id="the-systemd-sandbox">The systemd sandbox</h2>
+<p><code>deploy/polarbot-jvm.service</code> runs the bot (<code>java -jar /opt/polarbot/polarbot.jar</code>) with as little as possible:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DynamicUser=yes</code></td>
+<td>A throw-away system user that exists only while the service runs; owns nothing else on the machine</td>
+</tr>
+<tr>
+<td><code>StateDirectory=polarbot</code>, <code>StateDirectoryMode=0700</code>, <code>UMask=0077</code></td>
+<td>The only writable place is the data directory, readable only by the service</td>
+</tr>
+<tr>
+<td><code>ProtectSystem=strict</code>, <code>ProtectHome=yes</code>, <code>PrivateTmp=yes</code>, <code>PrivateDevices=yes</code></td>
+<td>The rest of the file system is read-only; no home directories, no shared <code>/tmp</code>, no devices</td>
+</tr>
+<tr>
+<td><code>NoNewPrivileges=yes</code>, <code>CapabilityBoundingSet=</code> (empty), <code>AmbientCapabilities=</code> (empty)</td>
+<td>No way to gain privileges or capabilities</td>
+</tr>
+<tr>
+<td><code>PrivateUsers=yes</code>, <code>ProtectProc=invisible</code>, <code>ProcSubset=pid</code></td>
+<td>Other users and processes are invisible</td>
+</tr>
+<tr>
+<td><code>ProtectKernelTunables</code>, <code>ProtectKernelModules</code>, <code>ProtectKernelLogs</code>, <code>ProtectControlGroups</code>, <code>ProtectClock</code>, <code>ProtectHostname</code></td>
+<td>No changes to the kernel, clock or host name</td>
+</tr>
+<tr>
+<td><code>RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX</code>, <code>RestrictNamespaces</code>, <code>RestrictRealtime</code>, <code>RestrictSUIDSGID</code>, <code>LockPersonality</code>, <code>RemoveIPC</code></td>
+<td>Only IP and local sockets; no namespaces, realtime scheduling or set-uid files</td>
+</tr>
+<tr>
+<td><code>SystemCallArchitectures=native</code>, <code>SystemCallFilter=@system-service</code>, <code>SystemCallFilter=~@privileged @resources</code></td>
+<td>Only the system calls an ordinary service needs</td>
+</tr>
+<tr>
+<td><code>MemoryMax=1G</code>, <code>TasksMax=512</code>, <code>LimitNOFILE=8192</code></td>
+<td>A runaway bot cannot take the machine down</td>
+</tr>
+</tbody>
+</table>
+<p>The unit does <strong>not</strong> set <code>MemoryDenyWriteExecute</code>: Java's just-in-time compiler needs memory that is writable and executable. Everything else stays.
+| <code>RestartPreventExitStatus=78</code>, <code>StartLimitBurst=5</code> in 600 s | No restart loop on a configuration problem |</p>
+<p>You can check the result with <code>systemd-analyze security polarbot</code>.</p>
+<h2 id="untrusted-input">Untrusted input</h2>
+<ul>
+<li><strong>No user URL is ever fetched.</strong> Links are judged by their text. The only outbound
+connections are Discord, Discord's OAuth token endpoint, the configured domain lists, and
+for <code>/gif</code> the image's address on Discord's CDN (<code>cdn.discordapp.com</code> or
+<code>media.discordapp.net</code> only, https, no redirects, at most 8 MiB).</li>
+<li><strong><code>/gif</code> images</strong> are decoded with size limits (4096 × 4096 pixels, 128 MiB of decoder
+memory, 150 frames), at most two at a time with a per-user cooldown, and never stored.</li>
+<li><strong>Domain lists</strong> are downloaded over https only (redirects too, at most 5), with a size cap
+(<code>max_list_bytes</code>) and a 60 s timeout. A download that does not parse to at least one domain
+is ignored. List names are restricted to <code>[a-z0-9_-]</code> because they become file names.</li>
+<li><strong>Messages and names</strong> shown on cards and in logs are escaped (backticks and <code>@</code> are
+defused) and every reply is sent with mentions disabled; only the configured mod role may be
+pinged, and only for punishments.</li>
+<li><strong>Card buttons</strong> are checked on every press: the card must be the bot's own message in the
+same server, the presser must be a Moderator (read fresh from the database), and a card is
+handled once.</li>
+<li><strong>Moderation</strong> checks Discord's role order and PolarBot's levels for the moderator, the
+target and the bot itself; when role data is stale or unknown, it refuses instead of
+guessing. Unknown commands and subcommands need the highest level.</li>
+</ul>
+<h2 id="the-database-and-backups">The database and backups</h2>
+<p>The SQLite database sits in the service's private data directory (mode 0700). <code>install.sh</code>
+backs it up to <code>/var/backups/polarbot</code> (directory 0700, files 0600) before every install.
+Refresh tokens in it are encrypted; everything else is plain, so protect backups like the
+server itself.</p>
